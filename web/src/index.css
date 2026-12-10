@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/barlow-semi-condensed/500.css";
+@import "@fontsource/barlow-semi-condensed/700.css";
+
+/* Colour carries clinical meaning only: chrome is ink on ward grey; saturated hues are risk levels. */
+@theme {
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-num: "Barlow Semi Condensed", "Atkinson Hyperlegible", sans-serif;
+
+  --color-ground: #e9edee;
+  --color-panel: #ffffff;
+  --color-ink: #1a2630;
+  --color-muted: #5b6b75;
+  --color-rule: #cdd5d8;
+  --color-hover: #f3f6f7;
+
+  --color-risk-low: #1e7f45;
+  --color-risk-lowmed: #e0b400;
+  --color-risk-med: #d35f0a;
+  --color-risk-high: #c1121f;
+  --color-risk-unknown: #7b8891;
+
+  /* protocol identity, used only on saga timelines */
+  --color-proto-soap: #b7791f;
+  --color-proto-rest: #2563a8;
+  --color-proto-graphql: #b0306f;
+  --color-proto-grpc: #2f855a;
+}
+
+html { background: var(--color-ground); color: var(--color-ink); }
+body { font-family: var(--font-sans); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 3px solid #1a2630; outline-offset: 2px; border-radius: 2px; }
+
+@keyframes arrive { from { background-color: #fde8ea; } to { background-color: transparent; } }
+.arrive { animation: arrive 2.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .arrive { animation: none; } }
