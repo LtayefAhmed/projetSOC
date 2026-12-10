@@ -108,11 +108,65 @@ services:
     networks: [hadnet]
     restart: unless-stopped
 
-  # --- application services (added task by task) ---
+  # --- application services ---
   # telemetry:          Task 3
   # device-simulator:   Task 4
   # cnam-soap:          Task 5
-  # care-portal:        Task 6
-  # ward-command:       Task 7
-  # orchestrator:       Task 8
   # web:                Task 9
+
+  care-portal:
+    build:
+      context: .
+      dockerfile: services/care-portal/Dockerfile
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgresql+psycopg://portal:portal_pw@postgres:5432/portal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks: [hadnet]
+    restart: unless-stopped
+
+  ward-command:
+    build:
+      context: .
+      dockerfile: services/ward-command/Dockerfile
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://ward:ward_pw@postgres:5432/ward
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks: [hadnet]
+    restart: unless-stopped
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: services/orchestrator/Dockerfile
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgresql+psycopg://orchestrator:orchestrator_pw@postgres:5432/orchestrator
+      OIDC_TOKEN_URL: http://keycloak:8080/realms/had-connect/protocol/openid-connect/token
+      ORCHESTRATOR_CLIENT_ID: orchestrator
+      ORCHESTRATOR_CLIENT_SECRET: ${ORCHESTRATOR_CLIENT_SECRET:-orchestrator-dev-secret}
+      CNAM_WS_USER: orchestrator
+      CNAM_WS_PASSWORD: ${CNAM_WS_PASSWORD:-cnam-dev-secret}
+      ESCALATION_TIMEOUT_S: ${ESCALATION_TIMEOUT_S:-60}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [hadnet]
+    restart: unless-stopped
