@@ -1,0 +1,6 @@
+*
+!contracts/proto
+!contracts/seed
+!services/device-simulator
+services/device-simulator/gen
+services/device-simulator/**/*.log
