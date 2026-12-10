@@ -109,8 +109,30 @@ services:
     restart: unless-stopped
 
   # --- application services ---
-  # cnam-soap:          Task 5
   # web:                Task 9
+
+  cnam-soap:
+    build:
+      context: .
+      dockerfile: services/cnam-soap/Dockerfile
+    environment:
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/cnam
+      SPRING_DATASOURCE_USERNAME: cnam
+      SPRING_DATASOURCE_PASSWORD: cnam_pw
+      CNAM_WS_PASSWORD: ${CNAM_WS_PASSWORD:-cnam-dev-secret}
+      JAVA_OPTS: -Xmx384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+    networks: [hadnet]
+    restart: unless-stopped
 
   telemetry:
     build:
