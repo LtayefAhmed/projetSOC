@@ -75,3 +75,29 @@ async def test_cnam_refusal_or_outage_never_blocks_ambulance(deps):
     await engine.handle_alert(alert(14, "FALL", movement_after=False))
     assert ("create_intervention", "AMBULANCE", "14:L3:ambulance") in deps.portal.calls
     assert deps.ward.sheets["14"]["coverageStatus"] == "PENDING_VERIFICATION"
+
+
+async def test_repeat_alert_for_same_patient_is_absorbed_not_redispatched(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(20, "NEWS2_HIGH", news2=8))
+    await engine.handle_alert(alert(21, "NEWS2_HIGH", news2=9))  # telemetry re-raises after its 60 s dedup window
+    ambulances = [c for c in deps.portal.calls if c[0] == "create_intervention" and c[1] == "AMBULANCE"]
+    assert len(ambulances) == 1
+    escalations = deps.store.list_workflows(type_="DeteriorationEscalation")
+    assert len(escalations) == 1
+    assert any(s["name"] == "absorb_repeat_alert" for s in escalations[0]["steps"])
+
+
+async def test_higher_severity_alert_is_not_absorbed(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(30, "SINGLE_PARAMETER_RED", news2=3))
+    await engine.handle_alert(alert(31, "NEWS2_HIGH", news2=8))
+    assert ("create_intervention", "AMBULANCE", "31:L3:ambulance") in deps.portal.calls
+
+
+async def test_acknowledging_an_absorbed_alert_stops_the_covering_escalation(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(40, "NEWS2_MEDIUM", news2=5))
+    await engine.handle_alert(alert(41, "NEWS2_MEDIUM", news2=6))
+    await engine.handle_alert(alert(41, "NEWS2_MEDIUM", status="ACKNOWLEDGED", seq=99))
+    assert deps.store.get_escalation(40)["status"] == "STOPPED"

@@ -9,6 +9,7 @@ An unacknowledged alert climbs one level every `timeout_s`; acknowledgement (sta
 """
 import asyncio
 import logging
+import os
 import time
 import uuid
 
@@ -16,6 +17,7 @@ from app.models import AlertEvent
 
 log = logging.getLogger("orchestrator.escalation")
 
+ABSORB_WINDOW_S = float(os.environ.get("ESCALATION_ABSORB_WINDOW_S", "900"))
 TRIGGERS = {"NEWS2_MEDIUM", "NEWS2_HIGH", "SINGLE_PARAMETER_RED", "HYPOGLYCEMIA", "FALL", "DEVICE_SILENT", "CUSTOM_THRESHOLD"}
 
 
@@ -52,6 +54,16 @@ class EscalationEngine:
         store = self.deps.store
         if store.get_escalation(a.alert_id):
             return  # replayed event: already handled (idempotent per alert_id)
+        # Telemetry re-raises a sustained deterioration as a new alert_id after its dedup window:
+        # absorb it into the patient's recent escalation unless it is more severe (no second ambulance).
+        cover = store.covering_escalation(a.patient_id, since=time.time() - ABSORB_WINDOW_S, min_level=initial_level(a))
+        if cover:
+            store.create_escalation(a.alert_id, cover["workflow_id"], a.patient_id, a.type, a.news2_total, 0, 0, None,
+                                    {"absorbedBy": cover["alert_id"]}, status="ABSORBED")
+            step = store.start_step(cover["workflow_id"], "absorb_repeat_alert", "gRPC")
+            store.finish_step(step, "DONE", detail={"alertId": a.alert_id, "type": a.type, "news2": a.news2_total,
+                                                    "coveredBy": cover["alert_id"], "eventSeq": a.event_seq})
+            return
         wf_id = f"esc-{a.alert_id}-{uuid.uuid4().hex[:6]}"
         store.create_workflow(wf_id, "DeteriorationEscalation", patient_id=a.patient_id, alert_id=a.alert_id,
                               context={"alertType": a.type, "news2": a.news2_total})
@@ -70,9 +82,11 @@ class EscalationEngine:
     def _stop(self, a: AlertEvent) -> None:
         store = self.deps.store
         esc = store.get_escalation(a.alert_id)
+        if esc and esc["status"] == "ABSORBED":
+            esc = store.get_escalation(esc["context"]["absorbedBy"])
         if not esc or esc["status"] != "RUNNING":
             return
-        store.update_escalation(a.alert_id, status="STOPPED", due_at=None)
+        store.update_escalation(esc["alert_id"], status="STOPPED", due_at=None)
         step = store.start_step(esc["workflow_id"], f"alert_{a.status.lower()}", "gRPC")
         store.finish_step(step, "DONE", detail={"by": a.acknowledged_by, "level": esc["level"]})
         store.set_status(esc["workflow_id"], "COMPLETED")

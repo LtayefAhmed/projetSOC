@@ -1,5 +1,6 @@
 """Saga store: workflow instances, their steps, escalations and the alert stream cursor."""
 import json
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -51,8 +52,9 @@ escalations = Table(
     Column("level", Integer, nullable=False),
     Column("max_level", Integer, nullable=False),
     Column("due_at", Float),  # epoch seconds; NULL when no further escalation
-    Column("status", String(20), nullable=False),  # RUNNING | STOPPED | DONE
+    Column("status", String(20), nullable=False),  # RUNNING | STOPPED | DONE | ABSORBED
     Column("context", Text, nullable=False, default="{}"),
+    Column("created_at", Float),  # epoch seconds
 )
 
 cursors = Table(
@@ -162,12 +164,13 @@ class Store:
 
     # ---- escalations ----
     def create_escalation(self, alert_id: int, workflow_id: str, patient_id: str, alert_type: str, news2_total: int | None,
-                          level: int, max_level: int, due_at: float | None, context: dict) -> bool:
+                          level: int, max_level: int, due_at: float | None, context: dict, status: str = "RUNNING") -> bool:
         try:
             with self.engine.begin() as c:
                 c.execute(insert(escalations).values(
                     alert_id=alert_id, workflow_id=workflow_id, patient_id=patient_id, alert_type=alert_type, news2_total=news2_total,
-                    level=level, max_level=max_level, due_at=due_at, status="RUNNING", context=json.dumps(context, default=str)))
+                    level=level, max_level=max_level, due_at=due_at, status=status, context=json.dumps(context, default=str),
+                    created_at=time.time()))
             return True
         except IntegrityError:
             return False
@@ -180,6 +183,15 @@ class Store:
             d = dict(r._mapping)
             d["context"] = json.loads(d["context"] or "{}")
             return d
+
+    def covering_escalation(self, patient_id: str, since: float, min_level: int) -> dict | None:
+        """Most recent non-absorbed escalation for the patient, created after `since`, already at level >= min_level."""
+        with self.engine.connect() as c:
+            r = c.execute(select(escalations.c.alert_id).where(
+                escalations.c.patient_id == patient_id, escalations.c.status != "ABSORBED",
+                escalations.c.created_at >= since, escalations.c.level >= min_level,
+            ).order_by(escalations.c.created_at.desc()).limit(1)).first()
+        return self.get_escalation(r.alert_id) if r else None
 
     def update_escalation(self, alert_id: int, **values) -> None:
         if "context" in values:

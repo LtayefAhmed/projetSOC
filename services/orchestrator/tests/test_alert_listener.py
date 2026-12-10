@@ -11,8 +11,8 @@ from tests.conftest import alert
 async def test_reconnects_from_cursor_and_does_not_double_handle_replayed_alerts(deps):
     t = deps.telemetry
     t.streams = [
-        [alert(1, "SINGLE_PARAMETER_RED", seq=1), alert(2, "SINGLE_PARAMETER_RED", seq=2), ConnectionError("stream dropped")],
-        [alert(2, "SINGLE_PARAMETER_RED", seq=2), alert(3, "NEWS2_MEDIUM", seq=3)],
+        [alert(1, "SINGLE_PARAMETER_RED", seq=1), alert(2, "SINGLE_PARAMETER_RED", seq=2, patient="P02"), ConnectionError("stream dropped")],
+        [alert(2, "SINGLE_PARAMETER_RED", seq=2, patient="P02"), alert(3, "NEWS2_MEDIUM", seq=3)],
     ]
     engine = EscalationEngine(deps, timeout_s=60, soap_timeout_s=1)
     listener = AlertListener(deps.telemetry, deps.store, engine.handle_alert, min_backoff_s=0.01, max_backoff_s=0.05)
