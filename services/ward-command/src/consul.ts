@@ -4,10 +4,19 @@ import { log } from './logger.js';
 const CONSUL = process.env.CONSUL_HTTP_ADDR ?? 'http://consul:8500';
 
 /** Self-register in Consul in the background (retry every 5 s, never throws). */
+/** First non-internal IPv4 of this container: Consul DNS then answers A/SRV directly (no CNAME to Docker DNS), which Kong needs. */
+function containerIp(): string {
+  for (const addrs of Object.values(os.networkInterfaces())) {
+    for (const a of addrs ?? []) if (a.family === 'IPv4' && !a.internal) return a.address;
+  }
+  return os.hostname();
+}
+
 export function registerInBackground(name: string, port: number, tag: string) {
-  const host = os.hostname();
+  const hostname = os.hostname();
+  const host = containerIp();
   const body = {
-    Name: name, ID: `${name}-${host}`, Address: host, Port: port, Tags: [tag],
+    Name: name, ID: `${name}-${hostname}`, Address: host, Port: port, Tags: [tag],
     Check: { HTTP: `http://${host}:${port}/health`, Interval: '5s', Timeout: '2s', DeregisterCriticalServiceAfter: '1m' },
   };
   const attempt = async () => {
