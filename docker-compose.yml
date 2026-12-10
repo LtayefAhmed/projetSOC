@@ -109,7 +109,19 @@ services:
     restart: unless-stopped
 
   # --- application services ---
-  # web:                Task 9
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      API_URL: http://localhost:8000
+      OIDC_AUTHORITY: http://localhost:8081/realms/had-connect
+      AUTH_MODE: ${AUTH_MODE:-keycloak}
+    ports:
+      - "5173:8080"
+    networks: [hadnet]
+    restart: unless-stopped
 
   cnam-soap:
     build:
