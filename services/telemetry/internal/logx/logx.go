@@ -41,7 +41,52 @@ func New(w io.Writer, service, level string) *slog.Logger {
 		}
 		return a
 	}})
-	return slog.New(h).With("service", service, "request_id", "-")
+	return slog.New(ridHandler{Handler: h}).With("service", service)
+}
+
+// ridHandler guarantees exactly one request_id per line: the one attached with
+// With/attrs if any, else the id in ctx, else "-".
+type ridHandler struct {
+	slog.Handler
+	has bool
+}
+
+func hasRID(as []slog.Attr) bool {
+	for _, a := range as {
+		if a.Key == "request_id" {
+			return true
+		}
+	}
+	return false
+}
+
+func (h ridHandler) WithAttrs(as []slog.Attr) slog.Handler {
+	return ridHandler{Handler: h.Handler.WithAttrs(as), has: h.has || hasRID(as)}
+}
+
+func (h ridHandler) WithGroup(name string) slog.Handler {
+	return ridHandler{Handler: h.Handler.WithGroup(name), has: h.has}
+}
+
+func (h ridHandler) Handle(ctx context.Context, r slog.Record) error {
+	if !h.has {
+		found := false
+		r.Attrs(func(a slog.Attr) bool {
+			if a.Key == "request_id" {
+				found = true
+				return false
+			}
+			return true
+		})
+		if !found {
+			id := RequestID(ctx)
+			if id == "" {
+				id = "-"
+			}
+			r.AddAttrs(slog.String("request_id", id))
+		}
+	}
+	return h.Handler.Handle(ctx, r)
 }
 
 // WithRequestID stores the id in ctx.
