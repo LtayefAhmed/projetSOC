@@ -1,0 +1,183 @@
+syntax = "proto3";
+
+// HAD Connect — home device telemetry & early-warning engine.
+// Devices stream vitals (bidirectional: the center can push commands back),
+// the engine computes NEWS2 and raises alerts, consumers subscribe to
+// replayable alert / vitals streams.
+package hadconnect.telemetry.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "hadconnect/telemetry/gen/telemetryv1;telemetryv1";
+
+service TelemetryService {
+  // Device <-> center. Device authenticates with metadata "x-device-token".
+  rpc StreamVitals(stream DeviceMessage) returns (stream DeviceCommand);
+  // Idempotent on idempotency_key. Used by the admission saga.
+  rpc ProvisionDevice(ProvisionDeviceRequest) returns (Device);
+  // Compensation / discharge. Idempotent.
+  rpc DecommissionDevice(DecommissionDeviceRequest) returns (Device);
+  // Internal discovery (device simulator). Includes device tokens.
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  // Persists thresholds and pushes SetThresholds on the device's open stream.
+  rpc UpdateThresholds(UpdateThresholdsRequest) returns (Device);
+  rpc GetLatestVitals(GetLatestVitalsRequest) returns (VitalsSnapshot);
+  // Idempotent: acknowledging twice succeeds and emits a single event.
+  rpc AcknowledgeAlert(AcknowledgeAlertRequest) returns (Alert);
+  // Replays every alert event with event_seq > since_event_seq, then live.
+  // A status change of an existing alert is a new event (same alert_id, new event_seq).
+  rpc SubscribeAlerts(SubscribeAlertsRequest) returns (stream Alert);
+  // Throttled: at most one snapshot per patient every 2 seconds.
+  rpc SubscribeVitals(SubscribeVitalsRequest) returns (stream VitalsSnapshot);
+}
+
+enum Consciousness {
+  CONSCIOUSNESS_UNSPECIFIED = 0;
+  ALERT = 1;
+  CVPU = 2; // new Confusion, Voice, Pain, Unresponsive
+}
+
+message VitalSample {
+  string device_id = 1;
+  google.protobuf.Timestamp ts = 2;
+  double heart_rate = 3;   // beats/min
+  double resp_rate = 4;    // breaths/min
+  double spo2 = 5;         // %
+  bool on_oxygen = 6;      // supplemental oxygen
+  double systolic_bp = 7;  // mmHg
+  double temperature = 8;  // °C
+  Consciousness consciousness = 9;
+  optional double glucose_g_l = 10; // g/L, glucometer-equipped patients only
+}
+
+message Heartbeat {
+  string device_id = 1;
+  google.protobuf.Timestamp ts = 2;
+}
+
+message FallEvent {
+  string device_id = 1;
+  google.protobuf.Timestamp ts = 2;
+  bool movement_after = 3;
+}
+
+message DeviceMessage {
+  oneof payload {
+    VitalSample sample = 1;
+    Heartbeat heartbeat = 2;
+    FallEvent fall = 3;
+  }
+}
+
+message Thresholds {
+  double spo2_low = 1;        // CUSTOM_THRESHOLD when spo2 < spo2_low
+  double hr_high = 2;         // CUSTOM_THRESHOLD when heart_rate > hr_high
+  double hr_low = 3;          // CUSTOM_THRESHOLD when heart_rate < hr_low
+  double glucose_low_g_l = 4; // 0 = not monitored
+}
+
+message DeviceCommand {
+  oneof cmd {
+    Thresholds set_thresholds = 1;
+    uint32 set_sampling_ms = 2;
+    bool ping = 3;
+  }
+}
+
+enum DeviceStatus {
+  DEVICE_STATUS_UNSPECIFIED = 0;
+  ACTIVE = 1;
+  DECOMMISSIONED = 2;
+}
+
+message Device {
+  string device_id = 1;
+  string patient_id = 2;
+  string device_type = 3;
+  Thresholds thresholds = 4;
+  DeviceStatus status = 5;
+  string device_token = 6; // filled by ProvisionDevice and ListDevices only
+}
+
+message ProvisionDeviceRequest {
+  string patient_id = 1;
+  string device_type = 2;
+  Thresholds thresholds = 3;
+  string idempotency_key = 4;
+}
+
+message DecommissionDeviceRequest { string device_id = 1; }
+
+message ListDevicesRequest { bool active_only = 1; }
+
+message ListDevicesResponse { repeated Device devices = 1; }
+
+message UpdateThresholdsRequest {
+  string device_id = 1;
+  Thresholds thresholds = 2;
+}
+
+message GetLatestVitalsRequest { string patient_id = 1; }
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  LOW = 1;
+  LOW_MEDIUM = 2;
+  MEDIUM = 3;
+  HIGH = 4;
+}
+
+message News2 {
+  int32 total = 1;
+  RiskLevel risk = 2;
+  // keys: resp_rate, spo2, oxygen, systolic_bp, pulse, consciousness, temperature
+  map<string, int32> breakdown = 3;
+}
+
+message VitalsSnapshot {
+  string patient_id = 1;
+  string device_id = 2;
+  VitalSample sample = 3;
+  News2 news2 = 4;
+}
+
+enum AlertType {
+  ALERT_TYPE_UNSPECIFIED = 0;
+  NEWS2_MEDIUM = 1;
+  NEWS2_HIGH = 2;
+  SINGLE_PARAMETER_RED = 3;
+  HYPOGLYCEMIA = 4;
+  FALL = 5;
+  DEVICE_SILENT = 6;
+  CUSTOM_THRESHOLD = 7;
+}
+
+enum AlertStatus {
+  ALERT_STATUS_UNSPECIFIED = 0;
+  OPEN = 1;
+  ACKNOWLEDGED = 2;
+  RESOLVED = 3;
+}
+
+message Alert {
+  int64 alert_id = 1;
+  string patient_id = 2;
+  string device_id = 3;
+  AlertType type = 4;
+  AlertStatus status = 5;
+  google.protobuf.Timestamp raised_at = 6;
+  News2 news2 = 7;
+  string detail = 8;
+  bool fall_movement_after = 9;
+  string acknowledged_by = 10;
+  int64 event_seq = 11; // monotonically increasing per event, used as replay cursor
+}
+
+message AcknowledgeAlertRequest {
+  int64 alert_id = 1;
+  string user_id = 2;
+}
+
+message SubscribeAlertsRequest { int64 since_event_seq = 1; }
+
+message SubscribeVitalsRequest { repeated string patient_ids = 1; }

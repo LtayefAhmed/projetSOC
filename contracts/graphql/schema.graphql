@@ -1,0 +1,207 @@
+"""
+HAD Connect — Virtual Ward Command Center.
+Tailored, consolidated views for nurses, doctors and the HAD coordinator.
+"""
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+enum RiskLevel { LOW LOW_MEDIUM MEDIUM HIGH UNKNOWN }
+enum AlertStatus { OPEN ACKNOWLEDGED RESOLVED }
+enum BedStatus { FREE OCCUPIED }
+enum AdmissionStatus { ACTIVE DISCHARGED }
+enum CoverageStatus { NOT_REQUIRED ACCORDED REFUSED PENDING_VERIFICATION }
+enum Pathology { HEART_FAILURE COPD DIABETES_T1 DIABETES_T2 POST_OP }
+enum PatientSort { NEWS2_DESC NAME_ASC BED_ASC }
+
+type Ward {
+  id: ID!
+  name: String!
+  capacity: Int!
+  beds(status: BedStatus): [VirtualBed!]!
+  stats: WardStats!
+}
+
+type WardStats {
+  wardId: ID!
+  capacity: Int!
+  occupied: Int!
+  free: Int!
+  byRisk: [RiskCount!]!
+  openAlerts: Int!
+}
+
+type RiskCount { risk: RiskLevel!, count: Int! }
+
+type VirtualBed {
+  id: ID!
+  wardId: ID!
+  number: Int!
+  status: BedStatus!
+  patient: WardPatient
+}
+
+type Admission {
+  id: ID!
+  patientId: ID!
+  wardId: ID!
+  bedNumber: Int!
+  deviceId: ID
+  workflowId: ID
+  status: AdmissionStatus!
+  admittedAt: String!
+  dischargedAt: String
+}
+
+"""Profile owned by care-portal (REST), fetched with DataLoader."""
+type PatientProfile {
+  id: ID!
+  code: String!
+  firstName: String!
+  lastName: String!
+  birthDate: String!
+  pathology: Pathology!
+  codeAPCI: String
+  matriculeAssure: String!
+  phone: String
+  address: String
+}
+
+type News2 {
+  total: Int!
+  risk: RiskLevel!
+  breakdown: [News2Component!]!
+}
+
+type News2Component { parameter: String!, score: Int! }
+
+type VitalSnapshot {
+  patientId: ID!
+  deviceId: ID!
+  at: String!
+  heartRate: Float!
+  respRate: Float!
+  spo2: Float!
+  onOxygen: Boolean!
+  systolicBp: Float!
+  temperature: Float!
+  consciousness: String!
+  glucose: Float
+  news2Total: Int!
+}
+
+type Alert {
+  id: ID!
+  patientId: ID!
+  type: String!
+  status: AlertStatus!
+  raisedAt: String!
+  news2Total: Int
+  escalationLevel: Int!
+  acknowledgedBy: String
+  detail: String
+  patient: WardPatient
+}
+
+type MedicationItem { id: ID!, drug: String!, dose: String!, times: [String!]! }
+
+type Adherence { windowDays: Int!, expected: Int!, taken: Int!, rate: Float! }
+
+type Intervention { id: ID!, type: String!, status: String!, createdAt: String!, alertId: ID }
+
+type InterventionSheet {
+  id: ID!
+  alertId: ID!
+  patientId: ID!
+  level: Int!
+  alertType: String!
+  news2Total: Int
+  coverageStatus: CoverageStatus!
+  actions: [String!]!
+  summary: String!
+  updatedAt: String!
+}
+
+"""A patient as seen from the virtual ward (consolidated view)."""
+type WardPatient {
+  id: ID!
+  profile: PatientProfile
+  admission: Admission
+  bed: VirtualBed
+  riskLevel: RiskLevel!
+  latestVitals: VitalSnapshot
+  news2: News2
+  vitalsHistory(minutes: Int = 60): [VitalSnapshot!]!
+  recentAlerts(limit: Int = 10): [Alert!]!
+  activeMedication: [MedicationItem!]!
+  adherence: Adherence
+  interventions: [Intervention!]!
+  interventionSheets: [InterventionSheet!]!
+}
+
+type PageInfo { hasNextPage: Boolean!, endCursor: String }
+type PatientEdge { cursor: String!, node: WardPatient! }
+type PatientConnection { edges: [PatientEdge!]!, pageInfo: PageInfo!, totalCount: Int! }
+
+input PatientFilter {
+  wardId: ID
+  pathology: Pathology
+  riskLevel: RiskLevel
+  minNews2: Int
+}
+
+input BedFilter {
+  wardId: ID
+  status: BedStatus
+  riskLevel: RiskLevel
+}
+
+input AlertFilter {
+  wardId: ID
+  patientId: ID
+  status: AlertStatus
+}
+
+type Query {
+  wards: [Ward!]!
+  ward(id: ID!): Ward
+  beds(filter: BedFilter): [VirtualBed!]!
+  patients(filter: PatientFilter, sort: PatientSort = NEWS2_DESC, first: Int = 20, after: String): PatientConnection!
+  patient(id: ID!): WardPatient
+  alerts(filter: AlertFilter, limit: Int = 50): [Alert!]!
+  wardStats(wardId: ID!): WardStats!
+}
+
+input AdmitPatientInput { patientId: ID!, wardId: ID!, deviceId: ID!, workflowId: ID! }
+
+input InterventionSheetInput {
+  alertId: ID!
+  patientId: ID!
+  level: Int!
+  alertType: String!
+  news2Total: Int
+  coverageStatus: CoverageStatus!
+  actions: [String!]!
+  summary: String!
+}
+
+type Mutation {
+  "Idempotent on workflowId. Roles: system, coordinator."
+  admitPatient(input: AdmitPatientInput!): Admission!
+  "Roles: system, coordinator."
+  dischargePatient(admissionId: ID!): Admission!
+  "Roles: nurse, doctor. Forwards to telemetry gRPC AcknowledgeAlert. Idempotent."
+  acknowledgeAlert(alertId: ID!): Alert!
+  "Upsert keyed by alertId. Roles: system."
+  upsertInterventionSheet(input: InterventionSheetInput!): InterventionSheet!
+}
+
+type Subscription {
+  alertRaised(wardId: ID): Alert!
+  alertUpdated(wardId: ID): Alert!
+  bedUpdated(wardId: ID): VirtualBed!
+  vitalsUpdated(patientId: ID!): VitalSnapshot!
+  interventionSheetUpdated(wardId: ID): InterventionSheet!
+}
