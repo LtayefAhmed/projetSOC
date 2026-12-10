@@ -109,10 +109,33 @@ services:
     restart: unless-stopped
 
   # --- application services ---
-  # telemetry:          Task 3
-  # device-simulator:   Task 4
   # cnam-soap:          Task 5
   # web:                Task 9
+
+  telemetry:
+    build:
+      context: .
+      dockerfile: services/telemetry/Dockerfile
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://telemetry:telemetry_pw@postgres:5432/telemetry?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [hadnet]
+    restart: unless-stopped
+
+  device-simulator:
+    build:
+      context: .
+      dockerfile: services/device-simulator/Dockerfile
+    environment:
+      <<: *service-env
+    depends_on:
+      telemetry:
+        condition: service_healthy
+    networks: [hadnet]
+    restart: unless-stopped
 
   care-portal:
     build:
