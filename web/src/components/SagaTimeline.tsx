@@ -45,7 +45,7 @@ export const WF_STATUS: Record<string, string> = {
 };
 
 const REASON: Record<string, string> = {
-  DROITS_EXPIRES: 'the patient's insurance rights have expired', NON_ELIGIBLE: 'the patient is not eligible',
+  DROITS_EXPIRES: "the patient's insurance rights have expired", NON_ELIGIBLE: 'the patient is not eligible',
 };
 function readableError(e: string) {
   const m = /^BusinessRejection: (.*)$/.exec(e);
