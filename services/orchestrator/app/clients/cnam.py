@@ -2,7 +2,8 @@
 import asyncio
 from decimal import Decimal
 
-from zeep import Client, Settings as ZeepSettings, xsd
+from lxml import etree
+from zeep import Client, Settings as ZeepSettings
 from zeep.helpers import serialize_object
 from zeep.transports import Transport
 from zeep.wsse.username import UsernameToken
@@ -36,16 +37,17 @@ def _unwrap(res, key: str):
 
 
 class CnamClient:
-    def __init__(self, settings):
+    def __init__(self, settings, wsdl: str | None = None, transport: Transport | None = None):
         self.s = settings
+        self._wsdl, self._transport = wsdl, transport  # injectable for tests (exported contracts/soap/cnam.wsdl)
         self._client: Client | None = None
         self._target: str | None = None
 
     def _get(self) -> Client:
-        target = resolve("cnam-soap", 8080)
+        target = self._wsdl or resolve("cnam-soap", 8080)
         if self._client is None or target != self._target:
-            transport = Transport(timeout=TIMEOUT_S, operation_timeout=TIMEOUT_S)
-            self._client = Client(f"http://{target}/ws/cnam.wsdl", transport=transport,
+            transport = self._transport or Transport(timeout=TIMEOUT_S, operation_timeout=TIMEOUT_S)
+            self._client = Client(self._wsdl or f"http://{target}/ws/cnam.wsdl", transport=transport,
                                   wsse=UsernameToken(self.s.cnam_ws_user, self.s.cnam_ws_password),
                                   settings=ZeepSettings(strict=False, xml_huge_tree=False))
             self._target = target
@@ -55,7 +57,9 @@ class CnamClient:
         rid = request_id_var.get()
         if not rid:
             return None
-        return [xsd.Element(f"{{{NS}}}RequestId", xsd.String())(rid)]
+        el = etree.Element(f"{{{NS}}}RequestId", nsmap={"cnam": NS})  # raw lxml element: zeep appends it to soap:Header
+        el.text = rid
+        return [el]
 
     async def _call(self, op: str, **kwargs):
         rid_headers = self._headers()

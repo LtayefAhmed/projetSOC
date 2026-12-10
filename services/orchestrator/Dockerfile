@@ -13,7 +13,7 @@ RUN mkdir -p app/gen && python -m grpc_tools.protoc -I/contracts/proto --python_
 FROM base AS test
 RUN pip install "pytest>=8" "pytest-asyncio>=0.24"
 COPY services/orchestrator/tests ./tests
-ENV SEED_FILE=/contracts/seed/seed.json
+ENV SEED_FILE=/contracts/seed/seed.json CONTRACTS_DIR=/contracts
 RUN python -m pytest -q -p no:cacheprovider && python -c "import app.clients.telemetry, app.clients.cnam, app.clients.portal, app.clients.ward; print('clients import OK')"
 
 FROM base AS runtime
