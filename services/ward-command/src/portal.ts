@@ -20,7 +20,9 @@ export class HttpPortalClient implements PortalClient {
   }
 
   async getPatientsByIds(ids: readonly string[], headers: Record<string, string>) {
-    const body = await this.get<unknown>(`/api/v1/patients?limit=500`, headers);
+    if (ids.length === 0) return [];
+    const q = new URLSearchParams({ ids: ids.join(','), limit: '200' });
+    const body = await this.get<unknown>(`/api/v1/patients?${q}`, headers);
     const items: PatientProfile[] = Array.isArray(body) ? body : ((body as { items?: PatientProfile[] } | null)?.items ?? []);
     const byId = new Map(items.map((p) => [p.id, p]));
     return ids.map((id) => byId.get(id) ?? null);
