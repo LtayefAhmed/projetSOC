@@ -1,0 +1,25 @@
+[project]
+name = "orchestrator"
+version = "1.0.0"
+description = "HAD Connect process engine (sagas: AdmissionHAD, DeteriorationEscalation)"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.2",
+  "httpx>=0.27",
+  "zeep>=4.3",
+  "grpcio>=1.66",
+  "grpcio-tools>=1.66",
+  "protobuf>=5.28",
+  "pyjwt[crypto]>=2.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
