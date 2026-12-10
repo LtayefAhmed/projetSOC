@@ -101,3 +101,14 @@ async def test_acknowledging_an_absorbed_alert_stops_the_covering_escalation(dep
     await engine.handle_alert(alert(41, "NEWS2_MEDIUM", news2=6))
     await engine.handle_alert(alert(41, "NEWS2_MEDIUM", status="ACKNOWLEDGED", seq=99))
     assert deps.store.get_escalation(40)["status"] == "STOPPED"
+
+
+async def test_more_severe_alert_supersedes_running_escalation_so_only_one_ambulance(deps):
+    engine = EscalationEngine(deps, timeout_s=0.05, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(50, "NEWS2_MEDIUM", news2=6))   # L2, timer running
+    await engine.handle_alert(alert(51, "NEWS2_HIGH", news2=9))     # more severe: new escalation, L3 ambulance
+    await asyncio.sleep(0.06)
+    await engine.tick()                                             # the L2 timer must not climb to a second ambulance
+    ambulances = [c for c in deps.portal.calls if c[0] == "create_intervention" and c[1] == "AMBULANCE"]
+    assert len(ambulances) == 1
+    assert deps.store.get_escalation(50)["status"] == "SUPERSEDED"

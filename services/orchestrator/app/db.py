@@ -52,7 +52,7 @@ escalations = Table(
     Column("level", Integer, nullable=False),
     Column("max_level", Integer, nullable=False),
     Column("due_at", Float),  # epoch seconds; NULL when no further escalation
-    Column("status", String(20), nullable=False),  # RUNNING | STOPPED | DONE | ABSORBED
+    Column("status", String(20), nullable=False),  # RUNNING | STOPPED | DONE | ABSORBED | SUPERSEDED
     Column("context", Text, nullable=False, default="{}"),
     Column("created_at", Float),  # epoch seconds
 )
@@ -183,6 +183,12 @@ class Store:
             d = dict(r._mapping)
             d["context"] = json.loads(d["context"] or "{}")
             return d
+
+    def running_escalations(self, patient_id: str) -> list[dict]:
+        with self.engine.connect() as c:
+            rows = c.execute(select(escalations.c.alert_id).where(
+                escalations.c.patient_id == patient_id, escalations.c.status == "RUNNING")).all()
+        return [self.get_escalation(r.alert_id) for r in rows]
 
     def covering_escalation(self, patient_id: str, since: float, min_level: int) -> dict | None:
         """Most recent non-absorbed escalation for the patient, created after `since`, already at level >= min_level."""

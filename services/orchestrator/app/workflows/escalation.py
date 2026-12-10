@@ -64,6 +64,12 @@ class EscalationEngine:
             store.finish_step(step, "DONE", detail={"alertId": a.alert_id, "type": a.type, "news2": a.news2_total,
                                                     "coveredBy": cover["alert_id"], "eventSeq": a.event_seq})
             return
+        # A more severe alert takes over: stop the patient's running ladder so its timer cannot dispatch a second ambulance.
+        for old in store.running_escalations(a.patient_id):
+            store.update_escalation(old["alert_id"], status="SUPERSEDED", due_at=None)
+            step = store.start_step(old["workflow_id"], "superseded_by_alert", "gRPC")
+            store.finish_step(step, "DONE", detail={"alertId": a.alert_id, "type": a.type, "news2": a.news2_total})
+            store.set_status(old["workflow_id"], "COMPLETED")
         wf_id = f"esc-{a.alert_id}-{uuid.uuid4().hex[:6]}"
         store.create_workflow(wf_id, "DeteriorationEscalation", patient_id=a.patient_id, alert_id=a.alert_id,
                               context={"alertType": a.type, "news2": a.news2_total})
