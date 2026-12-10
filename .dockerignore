@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/target
+**/__pycache__
+**/.venv
+**/.pytest_cache
+.git
+.superpowers
+docs
+web/node_modules
