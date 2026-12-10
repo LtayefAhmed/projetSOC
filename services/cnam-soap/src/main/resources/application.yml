@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: cnam-soap
+  main:
+    banner-mode: off
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/cnam}
+    username: ${SPRING_DATASOURCE_USERNAME:cnam}
+    password: ${SPRING_DATASOURCE_PASSWORD:cnam_pw}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  webservices:
+    path: /ws
+    servlet:
+      init:
+        transformWsdlLocations: true
+
+server:
+  port: 8080
+  shutdown: graceful
+
+cnam:
+  seed-file: ${SEED_FILE:/contracts/seed/seed.json}
+  emetteur: CNAM-HAD-SIM
+  ws:
+    username: orchestrator
+    password: ${CNAM_WS_PASSWORD:cnam-dev-secret}
+  consul:
+    enabled: ${CONSUL_ENABLED:true}
+    addr: ${CONSUL_HTTP_ADDR:http://consul:8500}

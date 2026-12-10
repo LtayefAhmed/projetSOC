@@ -1,0 +1,14 @@
+# In-memory profile: no Postgres, no Consul. Seed read from the repo layout (../../contracts).
+spring:
+  datasource:
+    url: jdbc:h2:mem:cnam;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+cnam:
+  seed-file: ../../contracts/seed/seed.json
+  consul:
+    enabled: false

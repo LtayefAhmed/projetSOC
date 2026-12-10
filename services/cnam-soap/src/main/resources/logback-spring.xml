@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One JSON object per line: ts, level, service, request_id, msg (+ logger, stack). -->
+<configuration>
+  <springProperty scope="context" name="SERVICE" source="spring.application.name" defaultValue="cnam-soap"/>
+
+  <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+      <providers>
+        <timestamp>
+          <fieldName>ts</fieldName>
+          <timeZone>UTC</timeZone>
+        </timestamp>
+        <logLevel>
+          <fieldName>level</fieldName>
+        </logLevel>
+        <pattern>
+          <pattern>{"service":"${SERVICE}","request_id":"%mdc{request_id}"}</pattern>
+        </pattern>
+        <message>
+          <fieldName>msg</fieldName>
+        </message>
+        <loggerName>
+          <fieldName>logger</fieldName>
+          <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+        </loggerName>
+        <stackTrace>
+          <fieldName>stack</fieldName>
+        </stackTrace>
+      </providers>
+    </encoder>
+  </appender>
+
+  <logger name="org.apache.wss4j" level="WARN"/>
+  <logger name="org.apache.xml.security" level="WARN"/>
+
+  <root level="${LOG_LEVEL:-INFO}">
+    <appender-ref ref="JSON"/>
+  </root>
+</configuration>
