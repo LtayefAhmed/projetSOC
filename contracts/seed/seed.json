@@ -1,0 +1,35 @@
+{
+  "wards": [
+    { "id": "ward-cardio", "name": "HAD Cardiology", "beds": 8 },
+    { "id": "ward-pneumo", "name": "HAD Pulmonology", "beds": 8 }
+  ],
+  "patients": [
+    { "id": "a0000000-0000-4000-8000-000000000001", "code": "P01", "firstName": "Mohamed", "lastName": "Ben Salah", "birthDate": "1951-03-14", "pathology": "HEART_FAILURE", "codeAPCI": "APCI-08", "matriculeAssure": "10234567-11", "cnamCase": "VALID", "wardId": "ward-cardio", "admitted": true, "bedNumber": 1, "deviceId": "d0000000-0000-4000-8000-000000000001", "deviceToken": "devtok-p01-7f3a", "defaultScenario": "stable", "address": "12 Rue de Marseille, Tunis", "phone": "+216 20 111 001" },
+    { "id": "a0000000-0000-4000-8000-000000000002", "code": "P02", "firstName": "Fatma", "lastName": "Trabelsi", "birthDate": "1958-07-02", "pathology": "HEART_FAILURE", "codeAPCI": "APCI-08", "matriculeAssure": "10234568-22", "cnamCase": "VALID", "wardId": "ward-cardio", "admitted": true, "bedNumber": 2, "deviceId": "d0000000-0000-4000-8000-000000000002", "deviceToken": "devtok-p02-91bc", "defaultScenario": "stable", "address": "5 Avenue Habib Bourguiba, Ariana", "phone": "+216 20 111 002" },
+    { "id": "a0000000-0000-4000-8000-000000000003", "code": "P03", "firstName": "Habib", "lastName": "Jaziri", "birthDate": "1946-11-21", "pathology": "POST_OP", "codeAPCI": null, "matriculeAssure": "10234569-33", "cnamCase": "VALID", "wardId": "ward-cardio", "admitted": true, "bedNumber": 3, "deviceId": "d0000000-0000-4000-8000-000000000003", "deviceToken": "devtok-p03-22de", "defaultScenario": "stable", "address": "8 Rue Ibn Khaldoun, Sousse", "phone": "+216 20 111 003" },
+    { "id": "a0000000-0000-4000-8000-000000000004", "code": "P04", "firstName": "Amel", "lastName": "Gharbi", "birthDate": "1975-01-09", "pathology": "DIABETES_T1", "codeAPCI": "APCI-03", "matriculeAssure": "10234570-44", "cnamCase": "VALID", "wardId": "ward-cardio", "admitted": true, "bedNumber": 4, "deviceId": "d0000000-0000-4000-8000-000000000004", "deviceToken": "devtok-p04-48f1", "defaultScenario": "stable", "address": "3 Rue de Rome, La Marsa", "phone": "+216 20 111 004" },
+    { "id": "a0000000-0000-4000-8000-000000000005", "code": "P05", "firstName": "Slim", "lastName": "Mansouri", "birthDate": "1949-05-30", "pathology": "COPD", "codeAPCI": "APCI-12", "matriculeAssure": "10234571-55", "cnamCase": "VALID", "wardId": "ward-pneumo", "admitted": true, "bedNumber": 1, "deviceId": "d0000000-0000-4000-8000-000000000005", "deviceToken": "devtok-p05-5a07", "defaultScenario": "stable", "address": "21 Rue de Carthage, Bizerte", "phone": "+216 20 111 005" },
+    { "id": "a0000000-0000-4000-8000-000000000006", "code": "P06", "firstName": "Najet", "lastName": "Khelifi", "birthDate": "1953-09-17", "pathology": "COPD", "codeAPCI": "APCI-12", "matriculeAssure": "10234572-66", "cnamCase": "VALID", "wardId": "ward-pneumo", "admitted": true, "bedNumber": 2, "deviceId": "d0000000-0000-4000-8000-000000000006", "deviceToken": "devtok-p06-6c19", "defaultScenario": "stable", "address": "14 Avenue de la Liberté, Sfax", "phone": "+216 20 111 006" },
+    { "id": "a0000000-0000-4000-8000-000000000007", "code": "P07", "firstName": "Karim", "lastName": "Bouazizi", "birthDate": "1962-12-03", "pathology": "DIABETES_T2", "codeAPCI": "APCI-03", "matriculeAssure": "10234573-77", "cnamCase": "VALID", "wardId": "ward-pneumo", "admitted": true, "bedNumber": 3, "deviceId": "d0000000-0000-4000-8000-000000000007", "deviceToken": "devtok-p07-7e2b", "defaultScenario": "stable", "address": "2 Rue Farhat Hached, Monastir", "phone": "+216 20 111 007" },
+    { "id": "a0000000-0000-4000-8000-000000000008", "code": "P08", "firstName": "Leila", "lastName": "Hammami", "birthDate": "1944-04-25", "pathology": "POST_OP", "codeAPCI": null, "matriculeAssure": "10234574-88", "cnamCase": "VALID", "wardId": "ward-pneumo", "admitted": true, "bedNumber": 4, "deviceId": "d0000000-0000-4000-8000-000000000008", "deviceToken": "devtok-p08-803d", "defaultScenario": "stable", "address": "9 Rue de Palestine, Nabeul", "phone": "+216 20 111 008" },
+    { "id": "a0000000-0000-4000-8000-000000000009", "code": "P09", "firstName": "Youssef", "lastName": "Chaabane", "birthDate": "1957-08-11", "pathology": "HEART_FAILURE", "codeAPCI": "APCI-08", "matriculeAssure": "10234575-99", "cnamCase": "VALID", "wardId": "ward-cardio", "admitted": false, "bedNumber": null, "deviceId": null, "deviceToken": null, "defaultScenario": "stable", "address": "17 Rue d'Alger, Tunis", "phone": "+216 20 111 009" },
+    { "id": "a0000000-0000-4000-8000-000000000010", "code": "P10", "firstName": "Mouna", "lastName": "Sassi", "birthDate": "1966-02-19", "pathology": "COPD", "codeAPCI": "APCI-12", "matriculeAssure": "10234576-10", "cnamCase": "VALID", "wardId": "ward-pneumo", "admitted": false, "bedNumber": null, "deviceId": null, "deviceToken": null, "defaultScenario": "stable", "address": "6 Rue Mongi Slim, Kairouan", "phone": "+216 20 111 010" },
+    { "id": "a0000000-0000-4000-8000-000000000011", "code": "P11", "firstName": "Ridha", "lastName": "Ayari", "birthDate": "1950-10-05", "pathology": "HEART_FAILURE", "codeAPCI": "APCI-08", "matriculeAssure": "10234577-21", "cnamCase": "EXPIRED", "wardId": "ward-cardio", "admitted": false, "bedNumber": null, "deviceId": null, "deviceToken": null, "defaultScenario": "stable", "address": "30 Avenue de France, Gabès", "phone": "+216 20 111 011" },
+    { "id": "a0000000-0000-4000-8000-000000000012", "code": "P12", "firstName": "Sonia", "lastName": "Dridi", "birthDate": "1971-06-27", "pathology": "POST_OP", "codeAPCI": null, "matriculeAssure": "10234578-32", "cnamCase": "NO_APCI", "wardId": "ward-cardio", "admitted": false, "bedNumber": null, "deviceId": null, "deviceToken": null, "defaultScenario": "stable", "address": "11 Rue Ali Belhouane, Mahdia", "phone": "+216 20 111 012" }
+  ],
+  "equipment": [
+    { "code": "OXY_CONC", "label": "Oxygen concentrator", "dailyRate": 25.0 },
+    { "code": "PULSE_OX", "label": "Connected pulse oximeter", "dailyRate": 3.0 },
+    { "code": "GLUCOMETER", "label": "Connected glucometer", "dailyRate": 2.0 },
+    { "code": "FALL_SENSOR", "label": "Fall detection sensor", "dailyRate": 4.0 },
+    { "code": "ECG_PATCH", "label": "ECG patch", "dailyRate": 6.0 }
+  ],
+  "users": [
+    { "username": "patient1", "roles": ["patient"], "patientId": "a0000000-0000-4000-8000-000000000001" },
+    { "username": "caregiver1", "roles": ["caregiver"], "delegatedPatientId": "a0000000-0000-4000-8000-000000000001", "scopes": ["VISITS", "MEDICATION"] },
+    { "username": "nurse1", "roles": ["nurse"] },
+    { "username": "doctor1", "roles": ["doctor"] },
+    { "username": "coordinator1", "roles": ["coordinator"] },
+    { "username": "admin1", "roles": ["admin"] }
+  ]
+}

@@ -1,0 +1,68 @@
+_format_version: "3.0"
+_transform: true
+
+# Upstream hosts are Consul DNS names: Kong resolves <service>.service.consul via
+# Consul (KONG_DNS_RESOLVER), SRV records give the port, only passing instances are returned.
+
+services:
+  - name: care-portal
+    url: http://care-portal.service.consul
+    connect_timeout: 5000
+    read_timeout: 15000
+    routes:
+      - name: care-portal-api
+        paths: ["/api/v1/patients", "/api/v1/availability", "/api/v1/interventions", "/api/v1/openapi.json", "/api/v1/docs"]
+        strip_path: false
+
+  - name: ward-command
+    url: http://ward-command.service.consul
+    read_timeout: 3600000
+    write_timeout: 3600000
+    routes:
+      - name: graphql
+        paths: ["/graphql"]
+        # WebSocket upgrade (graphql-ws) is proxied transparently on http routes in Kong OSS
+        strip_path: false
+
+  - name: orchestrator
+    url: http://orchestrator.service.consul
+    routes:
+      - name: orchestrator-api
+        paths: ["/api/v1/workflows", "/api/v1/system", "/api/v1/quotes"]
+        strip_path: false
+
+  - name: device-simulator
+    url: http://device-simulator.service.consul
+    routes:
+      - name: simulator-api
+        paths: ["/api/v1/sim"]
+        strip_path: false
+
+  - name: cnam-soap
+    url: http://cnam-soap.service.consul/ws
+    routes:
+      - name: cnam-soap
+        paths: ["/soap"]
+        strip_path: true
+
+plugins:
+  - name: cors
+    config:
+      origins: ["http://localhost:5173"]
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+      headers: ["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key", "X-User-Id", "X-User-Roles", "X-Patient-Id", "SOAPAction"]
+      exposed_headers: ["X-Request-ID"]
+      credentials: true
+      max_age: 3600
+  - name: correlation-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+      echo_downstream: true
+  - name: rate-limiting
+    config:
+      minute: 600
+      policy: local
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 2

@@ -1,0 +1,51 @@
+{
+  "realm": "had-connect",
+  "enabled": true,
+  "displayName": "HAD Connect",
+  "sslRequired": "none",
+  "accessTokenLifespan": 1800,
+  "ssoSessionIdleTimeout": 7200,
+  "roles": {
+    "realm": [
+      { "name": "patient" },
+      { "name": "caregiver" },
+      { "name": "nurse" },
+      { "name": "doctor" },
+      { "name": "coordinator" },
+      { "name": "admin" },
+      { "name": "system" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "web",
+      "name": "HAD Connect web client",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:5173/*" }
+    },
+    {
+      "clientId": "orchestrator",
+      "name": "HAD process orchestrator",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "orchestrator-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    { "username": "patient1", "enabled": true, "firstName": "Mohamed", "lastName": "Ben Salah", "email": "patient1@hadconnect.local", "emailVerified": true, "credentials": [{ "type": "password", "value": "Passw0rd!", "temporary": false }], "realmRoles": ["patient"] },
+    { "username": "caregiver1", "enabled": true, "firstName": "Ines", "lastName": "Ben Salah", "email": "caregiver1@hadconnect.local", "emailVerified": true, "credentials": [{ "type": "password", "value": "Passw0rd!", "temporary": false }], "realmRoles": ["caregiver"] },
+    { "username": "nurse1", "enabled": true, "firstName": "Rim", "lastName": "Nasri", "email": "nurse1@hadconnect.local", "emailVerified": true, "credentials": [{ "type": "password", "value": "Passw0rd!", "temporary": false }], "realmRoles": ["nurse"] },
+    { "username": "doctor1", "enabled": true, "firstName": "Sami", "lastName": "Haddad", "email": "doctor1@hadconnect.local", "emailVerified": true, "credentials": [{ "type": "password", "value": "Passw0rd!", "temporary": false }], "realmRoles": ["doctor"] },
+    { "username": "coordinator1", "enabled": true, "firstName": "Olfa", "lastName": "Mejri", "email": "coordinator1@hadconnect.local", "emailVerified": true, "credentials": [{ "type": "password", "value": "Passw0rd!", "temporary": false }], "realmRoles": ["coordinator"] },
+    { "username": "admin1", "enabled": true, "firstName": "Admin", "lastName": "HAD", "email": "admin1@hadconnect.local", "emailVerified": true, "credentials": [{ "type": "password", "value": "Passw0rd!", "temporary": false }], "realmRoles": ["admin"] },
+    { "username": "service-account-orchestrator", "enabled": true, "serviceAccountClientId": "orchestrator", "realmRoles": ["system"] }
+  ]
+}
