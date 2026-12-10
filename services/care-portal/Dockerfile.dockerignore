@@ -1,0 +1,10 @@
+# BuildKit picks this file up for `docker build -f services/care-portal/Dockerfile .`
+# so only what this image needs is sent from the repository-root context.
+*
+!contracts/seed/**
+!services/care-portal/pyproject.toml
+!services/care-portal/app/**
+!services/care-portal/tests/**
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
