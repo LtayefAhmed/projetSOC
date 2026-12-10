@@ -1,0 +1,6 @@
+*
+!contracts/proto
+!contracts/seed
+!services/telemetry
+services/telemetry/gen
+services/telemetry/**/*.log
