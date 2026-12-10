@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAD Connect — Architecture</title>
+<style>
+  :root{
+    --bg:#f5f7f9; --card:#ffffff; --ink:#0f1f2b; --muted:#5b6b78; --line:#dfe6ec;
+    --soap:#d97706; --rest:#2563eb; --gql:#db2777; --grpc:#059669; --http:#64748b; --oidc:#7c3aed; --danger:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{padding:28px 40px 8px}
+  header .kicker{color:var(--grpc);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+  header h1{margin:4px 0 4px;font-size:30px}
+  header p{margin:0;color:var(--muted);max-width:900px}
+  nav{display:flex;gap:8px;padding:16px 40px 0;flex-wrap:wrap}
+  nav button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
+  nav button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  main{padding:16px 40px 48px}
+  section{display:none} section.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:22px;height:4px;border-radius:2px;display:inline-block}
+  .diagram-wrap{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+  @media (max-width:1250px){.diagram-wrap{grid-template-columns:1fr}}
+  svg{width:100%;height:auto;display:block}
+  .node rect.box{fill:#fff;stroke:var(--line);stroke-width:1.5;transition:all .15s}
+  .node{cursor:pointer}
+  .node:hover rect.box,.node.sel rect.box{stroke:var(--ink);stroke-width:2.2}
+  .node text{font-family:inherit}
+  .node .title{font-weight:700;font-size:15px;fill:var(--ink)}
+  .node .sub{font-size:12px;fill:var(--muted)}
+  .node .badge-t{font-size:11px;font-weight:700;fill:#fff}
+  .node .chip-t{font-size:10.5px;fill:var(--muted)}
+  .edge path{fill:none;stroke-width:2.2;transition:opacity .15s}
+  .edge text{font-size:11px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+  .edge.stream path{stroke-dasharray:7 5;animation:flow 1s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-12}}
+  .dim{opacity:.12}
+  .panel h3{margin:0 0 2px;font-size:18px}
+  .panel .stack{color:var(--muted);font-size:13px;margin-bottom:10px}
+  .panel h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .panel ul{margin:0;padding-left:18px;font-size:13.5px}
+  .panel li{margin:3px 0}
+  .panel code{font-size:12px;background:#f1f5f9;padding:1px 5px;border-radius:4px}
+  .hint{color:var(--muted);font-size:13px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:999px;vertical-align:middle}
+  .soap{background:var(--soap)} .rest{background:var(--rest)} .gql{background:var(--gql)} .grpc{background:var(--grpc)} .http{background:var(--http)} .oidc{background:var(--oidc)}
+  .flow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin:14px 0 6px}
+  .step{flex:1 1 170px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;min-width:170px}
+  .step .n{font-size:12px;color:var(--muted);font-weight:700}
+  .step b{display:block;margin:4px 0 6px;font-size:14px}
+  .step p{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+  .comp{margin-top:8px;font-size:12px;color:var(--danger);border-top:1px dashed #fecaca;padding-top:6px}
+  .arrow{align-self:center;color:var(--muted);font-size:20px}
+  .ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .lvl{border-radius:12px;padding:12px;color:#fff}
+  .lvl h5{margin:0 0 4px;font-size:15px}
+  .lvl p{margin:0;font-size:13px;opacity:.95}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+  th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:#fafbfc}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+  .tier{border-left:5px solid;padding:10px 14px;border-radius:8px;background:#fff;margin-bottom:10px}
+  .tier h4{margin:0 0 4px}
+  .tier p{margin:0;font-size:14px;color:var(--muted)}
+  footer{padding:0 40px 30px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Smart Healthcare · SOC 2026-2027 · Projet 3ème année ING GINF</div>
+  <h1>HAD Connect — Hospitalisation à Domicile / Virtual Ward</h1>
+  <p>Une plateforme orientée services où l'hôpital gère des <b>lits virtuels</b> au domicile des patients : capteurs connectés, score clinique NEWS2, autorisations CNAM, portail patient &amp; aidants, et un centre de commande temps réel.</p>
+</header>
+
+<nav>
+  <button class="active" data-tab="arch">Architecture</button>
+  <button data-tab="wf1">Workflow 1 · Admission HAD</button>
+  <button data-tab="wf2">Workflow 2 · Escalade</button>
+  <button data-tab="cmp">vs. architecture de référence</button>
+  <button data-tab="stack">Stack &amp; priorités</button>
+</nav>
+
+<main>
+<!-- ============ ARCHITECTURE ============ -->
+<section id="arch" class="active">
+  <div class="legend">
+    <span><i style="background:var(--soap)"></i>SOAP</span>
+    <span><i style="background:var(--rest)"></i>REST / HTTP JSON</span>
+    <span><i style="background:var(--gql)"></i>GraphQL</span>
+    <span><i style="background:var(--grpc)"></i>gRPC (pointillés animés = streaming)</span>
+    <span><i style="background:var(--oidc)"></i>OIDC</span>
+    <span><i style="background:var(--http)"></i>HTTP</span>
+    <span><i style="background:#0891b2"></i>Consul (découverte)</span>
+  </div>
+  <div class="diagram-wrap">
+    <div class="card"><svg id="diagram" viewBox="0 0 1180 720" role="img" aria-label="Architecture diagram"></svg>
+      <div class="hint">Survolez un composant pour isoler ses flux, cliquez pour voir les détails. Toutes les bases sont dans <b>une seule instance PostgreSQL</b> avec <b>une base + un utilisateur par service</b> (aucun accès croisé).</div>
+    </div>
+    <div class="card panel" id="panel"></div>
+  </div>
+</section>
+
+<!-- ============ WORKFLOW 1 ============ -->
+<section id="wf1">
+  <div class="card">
+    <h2 style="margin:0">Workflow 1 — <code>AdmissionHAD</code> : admission en lit virtuel (Saga avec compensation)</h2>
+    <p class="hint">Déclenché par la coordinatrice HAD depuis l'assistant d'admission. Chaque étape est persistée ; l'interface affiche la timeline en direct. Si l'étape <i>n</i> échoue, les compensations des étapes précédentes s'exécutent en ordre inverse → statut <b>COMPENSATED</b>.</p>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><span class="pill rest">REST</span><b>Charger le profil patient</b><p>care-portal : pathologie, code APCI, matricule CNAM</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><span class="pill soap">SOAP</span><b>verifierEligibiliteAPCI</b><p>cnam-soap : droits valides ? taux de prise en charge</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><span class="pill soap">SOAP</span><b>demanderAccordPrealable</b><p>HAD + équipements. <b>REFUSE</b> → fin <b>REJECTED</b> (issue métier)</p><div class="comp">↩ annulerAccordPrealable</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><span class="pill rest">REST</span><b>Planifier visite infirmière + livraison</b><p>Idempotency-Key = workflowId+step</p><div class="comp">↩ DELETE visite / livraison</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">5</div><span class="pill grpc">gRPC</span><b>ProvisionDevice</b><p>Seuils personnalisés selon la pathologie. Le simulateur détecte l'appareil et commence à streamer.</p><div class="comp">↩ DecommissionDevice</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">6</div><span class="pill gql">GraphQL</span><b>admitPatient</b><p>Lit virtuel attribué ; le patient apparaît en direct sur le tableau de bord du service.</p><div class="comp">↩ dischargePatient</div></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="tier" style="border-color:var(--grpc)"><h4>Scénario de démo ✓</h4><p>Admettre un patient éligible → COMPLETED en quelques secondes, les constantes s'affichent en direct.</p></div>
+      <div class="tier" style="border-color:var(--danger)"><h4>Scénarios d'échec</h4><p>Patient avec droits expirés → <b>REJECTED</b>. Service de télémétrie arrêté → <b>COMPENSATED</b> (on voit l'annulation SOAP + REST dans la timeline).</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WORKFLOW 2 ============ -->
+<section id="wf2">
+  <div class="card">
+    <h2 style="margin:0">Workflow 2 — <code>DeteriorationEscalation</code> : prise en charge d'une dégradation avec escalade graduée</h2>
+    <p class="hint">Déclenché automatiquement par le flux gRPC <code>SubscribeAlerts</code> (reprise depuis le dernier <code>alert_id</code> après reconnexion). Alertes : NEWS2_MEDIUM, NEWS2_HIGH, SINGLE_PARAMETER_RED, HYPOGLYCEMIA, FALL, DEVICE_SILENT.</p>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><span class="pill grpc">gRPC stream</span><b>Recevoir l'alerte</b><p>Traitement idempotent par alert_id</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><span class="pill grpc">gRPC</span> <span class="pill rest">REST</span><b>Enrichir</b><p>Dernières constantes + profil, traitement, aidants</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><span class="pill gql">GraphQL</span><b>Fiche d'intervention</b><p>upsertInterventionSheet → poussée en direct par subscription</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><span class="pill gql">GraphQL</span> <span class="pill grpc">gRPC</span><b>Attendre l'acquittement</b><p>acknowledgeAlert → telemetry → statut ACKNOWLEDGED sur le flux. Minuteur persisté (60 s, 20 s en démo).</p></div>
+    </div>
+    <div class="ladder">
+      <div class="lvl" style="background:#0ea5e9"><h5>Niveau 1 · Infirmier·ère</h5><p>Fiche affichée + notification. Pour DEVICE_SILENT : « appeler le patient / l'aidant ».</p></div>
+      <div class="lvl" style="background:#f59e0b"><h5>Niveau 2 · Médecin</h5><p>Pas d'acquittement, ou NEWS2 5–6 → téléconsultation ou visite urgente à domicile (REST /interventions).</p></div>
+      <div class="lvl" style="background:#dc2626"><h5>Niveau 3 · SAMU</h5><p>Toujours pas d'acquittement, ou NEWS2 ≥ 7 / chute → <b>en parallèle</b> : accord TRANSPORT_URGENCE (SOAP) + intervention AMBULANCE (REST).</p></div>
+    </div>
+    <div class="tier" style="border-color:var(--danger);margin-top:14px"><h4>Principe : la facturation ne bloque jamais une urgence</h4><p>Si la CNAM est lente, indisponible ou refuse, l'ambulance part quand même ; la couverture passe en <b>PENDING_VERIFICATION</b>.</p></div>
+  </div>
+</section>
+
+<!-- ============ COMPARISON ============ -->
+<section id="cmp">
+  <div class="card">
+    <h2 style="margin-top:0">Ce que l'on garde et ce que l'on améliore</h2>
+    <p class="hint">Conservé : client React passant par une Gateway, un orchestrateur qui reçoit les alertes gRPC et appelle les autres protocoles, un capteur virtuel, une base par service, une brique d'authentification centrale.</p>
+    <table>
+      <tr><th>Architecture de référence</th><th>HAD Connect</th><th>Pourquoi</th></tr>
+      <tr><td>Eureka (annuaire de services)</td><td>Consul (annuaire + health checks + DNS)</td><td>Agnostique au langage : chaque service (Java, Python, Go, Node) s'enregistre via l'API HTTP ; health checks HTTP et gRPC natifs ; Kong résout les upstreams via le DNS Consul. Eureka est centré JVM et en maintenance.</td></tr>
+      <tr><td>Service d'authentification maison</td><td>Keycloak (OIDC + rôles)</td><td>Ne jamais coder sa propre authentification pour des données de santé ; JWT/JWKS standard dans tous les langages.</td></tr>
+      <tr><td>Spring Cloud Gateway</td><td>Kong (déclaratif, sans code)</td><td>CORS, rate limiting, correlation-id, WebSocket intégrés.</td></tr>
+      <tr><td>SOAP en Laravel (PHP)</td><td>Spring-WS contract-first (XSD → WSDL) + WS-Security</td><td>Stack « legacy institutionnel » réaliste, WSDL propre.</td></tr>
+      <tr><td>GraphQL et gRPC en Spring Boot</td><td>GraphQL : Apollo (TypeScript) · gRPC : Go</td><td>Meilleur outil par protocole (DataLoader, subscriptions ; streaming haute performance).</td></tr>
+      <tr><td>Capteur → gRPC (sens unique)</td><td>Streaming bidirectionnel + jeton par appareil + détection d'appareil muet</td><td>Le centre reconfigure les seuils à distance ; un capteur silencieux est un risque clinique.</td></tr>
+      <tr><td>Seuils fixes</td><td>Score NEWS2</td><td>Standard clinique reconnu.</td></tr>
+      <tr><td>Un seul flux d'orchestration</td><td>2 workflows, saga persistée, compensation, escalade temporisée</td><td>Partie A valorise un processus métier riche.</td></tr>
+      <tr><td>Pas de chemin temps réel vers le navigateur</td><td>Subscriptions GraphQL via WebSocket à travers Kong</td><td>Le navigateur ne parle jamais gRPC.</td></tr>
+      <tr><td>MySQL par service</td><td>1 PostgreSQL, 1 base + 1 utilisateur par service</td><td>Même isolation, beaucoup moins de RAM.</td></tr>
+      <tr><td>—</td><td>Correlation-ID propagé (HTTP, en-têtes SOAP, métadonnées gRPC) + logs JSON</td><td>Traçabilité d'une requête à travers les 4 protocoles.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ STACK ============ -->
+<section id="stack">
+  <div class="grid2">
+    <div class="card">
+      <h2 style="margin-top:0">Stack par composant</h2>
+      <table>
+        <tr><th>Composant</th><th>Protocole</th><th>Stack</th></tr>
+        <tr><td>cnam-soap</td><td><span class="pill soap">SOAP</span></td><td>Java 21 · Spring Boot 3 · Spring-WS · JAXB · WSS4J</td></tr>
+        <tr><td>care-portal</td><td><span class="pill rest">REST</span></td><td>Python 3.12 · FastAPI · SQLAlchemy · OpenAPI 3.1</td></tr>
+        <tr><td>ward-command</td><td><span class="pill gql">GraphQL</span></td><td>Node 22 · TypeScript · Apollo Server 4 · graphql-ws · DataLoader · Prisma</td></tr>
+        <tr><td>telemetry</td><td><span class="pill grpc">gRPC</span></td><td>Go 1.23 · grpc-go · pgx · buf</td></tr>
+        <tr><td>device-simulator</td><td><span class="pill grpc">gRPC</span></td><td>Go 1.23</td></tr>
+        <tr><td>orchestrator</td><td>tous</td><td>Python 3.12 · FastAPI · zeep · httpx · grpcio · tenacity</td></tr>
+        <tr><td>gateway</td><td><span class="pill http">HTTP/WS</span></td><td>Kong (DB-less)</td></tr>
+        <tr><td>découverte</td><td>DNS/HTTP</td><td>Consul (registry, health checks, DNS SRV)</td></tr>
+        <tr><td>identité</td><td><span class="pill oidc">OIDC</span></td><td>Keycloak</td></tr>
+        <tr><td>web</td><td>—</td><td>React 19 · Vite · TS · Tailwind · shadcn/ui · Apollo Client · TanStack Query</td></tr>
+        <tr><td>données</td><td>—</td><td>PostgreSQL 16 (une base par service)</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Priorités (livraison en 1 jour)</h2>
+      <div class="tier" style="border-color:var(--grpc)"><h4>P0 — indispensable</h4><p>4 services + contrats (WSDL, OpenAPI, SDL, .proto), simulateur, orchestrateur (2 workflows), Kong, client web (/ward, /admissions, /demo, /portal), <code>docker compose up</code> en une commande avec données de démo, README.</p></div>
+      <div class="tier" style="border-color:var(--rest)"><h4>P1 — important</h4><p>Keycloak + rôles, compensation de saga, escalade N1→N3, clés d'idempotence, healthchecks, tests unitaires (NEWS2, règles CNAM, saga), test e2e.</p></div>
+      <div class="tier" style="border-color:var(--http)"><h4>P2 — bonus</h4><p>OpenTelemetry + Jaeger (une trace à travers les 4 protocoles), journal d'audit, CI GitHub Actions, Prometheus, slides de soutenance.</p></div>
+      <h3>Score NEWS2 (risque)</h3>
+      <table>
+        <tr><th>Total</th><th>Risque</th><th>Réponse</th></tr>
+        <tr><td>0–4</td><td>LOW</td><td>Surveillance</td></tr>
+        <tr><td>un paramètre = 3</td><td>LOW_MEDIUM</td><td>Revue urgente</td></tr>
+        <tr><td>5–6</td><td>MEDIUM</td><td>Réponse urgente</td></tr>
+        <tr><td>≥ 7</td><td>HIGH</td><td>Urgence</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+<footer>HAD Connect · design du 2026-12-10 · voir docs/superpowers/specs/2026-12-10-had-connect-virtual-ward-design.md</footer>
+
+<script>
+const C = {soap:'#d97706',rest:'#2563eb',gql:'#db2777',grpc:'#059669',http:'#64748b',oidc:'#7c3aed',ink:'#0f1f2b',consul:'#0891b2'};
+
+const nodes = {
+  consul:{x:20,y:40,w:170,h:96, title:'Consul', sub:'Annuaire de services', badge:['DISCOVERY','consul'],
+    stack:'HashiCorp Consul · agent unique (mode dev) · UI :8500',
+    sections:{'Enregistrement':['Chaque service s\'auto-enregistre au démarrage (PUT /v1/agent/service/register) avec un tag protocol=soap|rest|graphql|grpc','Désenregistrement à l\'arrêt ; nettoyage auto des instances crashées (1 min)'],
+    'Health checks':['HTTP GET /health pour les services HTTP','Health check gRPC natif pour telemetry'],
+    'Découverte':['Kong : DNS SRV <code>&lt;service&gt;.service.consul</code> → seulement les instances saines','Service-à-service : GET /v1/health/service/&lt;name&gt;?passing, cache 10 s, repli sur le DNS Docker'],
+    'Remplace':['Eureka (centré JVM, en maintenance) — Consul fonctionne avec Java, Python, Go et Node']}},
+  web:  {x:20, y:300,w:170,h:96, title:'Client Web', sub:'React · Vite · TS', badge:['UI','ink'],
+    stack:'React 19 · Vite · TypeScript · Tailwind · shadcn/ui · Apollo Client · TanStack Query · nginx',
+    sections:{'Vues par rôle':['<b>/ward</b> (infirmier, médecin) : lits colorés par NEWS2, flux d\'alertes en direct, bouton Acquitter, fiche patient','<b>/admissions</b> (coordinatrice) : assistant d\'admission + timeline de la saga en direct','<b>/demo</b> : panneau de scénarios (sepsis, chute, capteur muet…)','<b>/portal</b> (patient, aidant) : visites, livraisons, traitement du jour, délégations','<b>/system</b> (admin) : santé de tous les composants'],
+    'Règle':['Ne parle qu\'à Kong (HTTP + WebSocket) et à Keycloak (login PKCE). Jamais de gRPC dans le navigateur.']}},
+  kc:   {x:20, y:520,w:170,h:86, title:'Keycloak', sub:'OIDC · RBAC', badge:['OIDC','oidc'],
+    stack:'Keycloak · realm had-connect importé au démarrage',
+    sections:{'Clients':['<code>web</code> : public, Authorization Code + PKCE','<code>orchestrator</code> : confidentiel, client credentials (appels service-à-service)'],
+    'Rôles':['patient · caregiver · nurse · doctor · coordinator · admin'],
+    'Validation':['Chaque service HTTP valide le JWT via JWKS (zero-trust : la gateway n\'est pas le seul contrôle).']}},
+  kong: {x:250,y:250,w:170,h:196, title:'Kong', sub:'API Gateway · DB-less', badge:['GATEWAY','http'],
+    stack:'Kong · configuration déclarative gateway/kong.yml',
+    sections:{'Routes':['<code>/api/v1/patients*</code> … → care-portal','<code>/graphql</code> (HTTP + WS) → ward-command','<code>/api/v1/workflows*</code> → orchestrator','<code>/api/v1/sim*</code> → device-simulator','<code>/soap/*</code> → cnam-soap (WSDL, démos SoapUI)'],
+    'Plugins':['cors · rate-limiting · correlation-id (X-Request-ID) · request-size-limiting · prometheus (P2)'],
+    'Rôle':['Point d\'entrée unique nord-sud. Les appels est-ouest (service→service) passent directement par le réseau Docker.']}},
+  soap: {x:510,y:40, w:250,h:100, title:'cnam-soap', sub:'Autorisations HAD & APCI', badge:['SOAP','soap'], db:'db: cnam',
+    stack:'Java 21 · Spring Boot 3 · Spring-WS (contract-first XSD → WSDL) · JAXB · JPA · WSS4J',
+    sections:{'Opérations':['<code>verifierEligibiliteAPCI</code>','<code>demanderAccordPrealable</code> (HAD, EQUIPEMENT, TRANSPORT_URGENCE)','<code>consulterAccordPrealable</code>','<code>annulerAccordPrealable</code> (compensation)','<code>simulerPriseEnCharge</code> (devis)'],
+    'Règles simulées':['APCI → 100 % · HAD hors APCI → 80 % · équipement → 50 % (100 % si APCI)','TRANSPORT_URGENCE toujours accordé','Lettres-clés : V, AMI, K, C'],
+    'Différenciation':['Attestation certifiée : hash SHA-256 de la décision','SOAP Faults typées · WS-Security UsernameToken']}},
+  rest: {x:510,y:175,w:250,h:100, title:'care-portal', sub:'Portail patient & aidants', badge:['REST','rest'], db:'db: portal',
+    stack:'Python 3.12 · FastAPI · SQLAlchemy 2 · Pydantic v2 · OpenAPI 3.1 auto-générée',
+    sections:{'Ressources /api/v1':['patients (profil, matricule CNAM, code APCI)','caregivers : délégations avec scopes VISITS / MEDICATION / VITALS_SUMMARY (consentement)','home-visits · equipment-deliveries · availability','medication-plan · medication-intakes · adherence','interventions (AMBULANCE, URGENT_HOME_VISIT, TELECONSULT)'],
+    'Bonnes pratiques':['Erreurs RFC 9457 problem+json','Idempotency-Key sur tous les POST','Pagination · contrôle rôle + propriété']}},
+  gql:  {x:510,y:310,w:250,h:100, title:'ward-command', sub:'Centre de commande du service', badge:['GraphQL','gql'], db:'db: ward',
+    stack:'Node 22 · TypeScript · Apollo Server 4 · graphql-ws · DataLoader · Prisma · grpc-js',
+    sections:{'Query':['wards · beds(filter) · patients(filter, sort NEWS2_DESC, pagination curseur)','patient(id) { profile latestVitals news2{breakdown} recentAlerts activeMedication adherence interventions }','wardStats(wardId)'],
+    'Mutation':['admitPatient · dischargePatient (orchestrateur)','acknowledgeAlert (clinicien → gRPC AcknowledgeAlert)','upsertInterventionSheet (orchestrateur)'],
+    'Subscription':['alertRaised · alertUpdated · bedUpdated · vitalsUpdated'],
+    'Bonnes pratiques':['DataLoader (pas de N+1) · limite de profondeur et de coût · erreurs extensions.code']}},
+  grpc: {x:510,y:500,w:250,h:100, title:'telemetry', sub:'Télémétrie & score NEWS2', badge:['gRPC','grpc'], db:'db: telemetry',
+    stack:'Go 1.23 · grpc-go · pgx · health checking + reflection · buf',
+    sections:{'RPC':['<code>StreamVitals</code> (bidirectionnel : appareil ⇄ centre)','<code>ProvisionDevice</code> / <code>DecommissionDevice</code> / <code>ListDevices</code>','<code>UpdateThresholds</code> (poussé sur le flux ouvert)','<code>GetLatestVitals</code> · <code>AcknowledgeAlert</code>','<code>SubscribeAlerts</code> (stream, reprise via since_alert_id) · <code>SubscribeVitals</code>'],
+    'Moteur':['Score NEWS2 complet (FR, SpO₂, O₂, PAS, pouls, conscience, T°)','Alertes : NEWS2_MEDIUM/HIGH, paramètre rouge, hypoglycémie, chute, DEVICE_SILENT (15 s)','Anti-fatigue : déduplication 60 s sauf aggravation']}},
+  orch: {x:880,y:170,w:270,h:170, title:'orchestrator', sub:'Moteur de processus HAD (sagas)', badge:['ORCHESTRATION','ink'], db:'db: orchestrator',
+    stack:'Python 3.12 · FastAPI · zeep (SOAP + WS-Security) · httpx · grpcio · tenacity',
+    sections:{'Workflows':['<b>AdmissionHAD</b> : REST → SOAP → SOAP → REST → gRPC → GraphQL, avec compensation','<b>DeteriorationEscalation</b> : flux gRPC → enrichissement → fiche GraphQL → escalade N1/N2/N3 (REST + SOAP)'],
+    'API':['POST /api/v1/workflows/admissions','GET /api/v1/workflows/{id} (timeline des étapes)','GET /api/v1/system/health (santé agrégée)'],
+    'Robustesse':['État persisté (workflow_instances, workflow_steps)','Timeouts partout, retry + backoff sur appels idempotents','Minuteurs d\'escalade persistés (reprise après redémarrage)']}},
+  sim:  {x:880,y:500,w:270,h:100, title:'device-simulator', sub:'Capteurs IoT virtuels', badge:['IoT','grpc'],
+    stack:'Go 1.23 · une goroutine par appareil',
+    sections:{'Fonctionnement':['Découvre les appareils via ListDevices toutes les 3 s → un appareil provisionné par la saga commence à streamer automatiquement','Applique les commandes SetThresholds / SetSamplingRate'],
+    'Scénarios':['stable · sepsis · copd_desaturation · hypoglycemia · fall · tachyarrhythmia · silent'],
+    'Contrôle':['POST /api/v1/sim/devices/{id}/scenario (admin, via Kong) — la télécommande de la soutenance']}}
+};
+
+const edges = [
+  {f:'kong',t:'consul', c:'consul', pts:[[300,250],[300,88],[190,88]], l:'DNS SRV', lx:245, ly:80},
+  {f:'consul',t:'consul', c:'consul', pts:[], l:'↑ tous les services s\'enregistrent + health checks', lx:20, ly:156, anchor:'start'},
+  {f:'web', t:'kong', c:'http', pts:[[190,348],[250,348]], l:'HTTPS · WS', lx:220, ly:338},
+  {f:'web', t:'kc',   c:'oidc', pts:[[105,396],[105,520]], l:'OIDC PKCE', lx:145, ly:462},
+  {f:'kong',t:'soap', c:'soap', pts:[[420,280],[462,280],[462,90],[510,90]], l:'/soap', lx:462, ly:180},
+  {f:'kong',t:'rest', c:'rest', pts:[[420,318],[480,318],[480,225],[510,225]], l:'/api/v1', lx:487, ly:300},
+  {f:'kong',t:'gql',  c:'gql',  pts:[[420,360],[510,360]], l:'/graphql + WS', lx:465, ly:378},
+  {f:'kong',t:'orch', c:'rest', pts:[[335,250],[335,18],[1015,18],[1015,170]], l:'/api/v1/workflows', lx:680, ly:14},
+  {f:'kong',t:'sim',  c:'http', pts:[[335,446],[335,690],[1015,690],[1015,600]], l:'/api/v1/sim (admin)', lx:680, ly:686},
+  {f:'orch',t:'soap', c:'soap', pts:[[880,200],[820,200],[820,90],[760,90]], l:'SOAP + WS-Security', lx:820, ly:80},
+  {f:'orch',t:'rest', c:'rest', pts:[[880,228],[760,228]], l:'REST + Idempotency-Key', lx:820, ly:220},
+  {f:'orch',t:'gql',  c:'gql',  pts:[[880,290],[825,290],[825,360],[760,360]], l:'mutations', lx:795, ly:352},
+  {f:'grpc',t:'orch', c:'grpc', s:1, pts:[[760,520],[850,520],[850,325],[880,325]], l:'SubscribeAlerts', lx:852, ly:440},
+  {f:'orch',t:'grpc', c:'grpc', pts:[[1060,340],[1060,470],[720,470],[720,500]], l:'Provision · UpdateThresholds', lx:960, ly:466},
+  {f:'grpc',t:'gql',  c:'grpc', s:1, pts:[[560,500],[560,410]], l:'SubscribeVitals/Alerts', lx:565, ly:460, anchor:'start'},
+  {f:'gql', t:'grpc', c:'grpc', pts:[[680,410],[680,500]], l:'AcknowledgeAlert', lx:675, ly:440, anchor:'end'},
+  {f:'gql', t:'rest', c:'rest', pts:[[600,310],[600,275]], l:'DataLoader', lx:606, ly:296, anchor:'start'},
+  {f:'sim', t:'grpc', c:'grpc', s:1, bi:1, pts:[[880,560],[760,560]], l:'StreamVitals (bidi)', lx:820, ly:585}
+];
+
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('diagram');
+const el=(n,a={},p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+
+const defs=el('defs');
+for(const k in C){
+  const m=el('marker',{id:'a-'+k,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);
+  el('path',{d:'M0,0 L10,5 L0,10 z',fill:C[k]},m);
+}
+
+const pathD=pts=>pts.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ');
+const edgeEls=[];
+edges.forEach(e=>{
+  const g=el('g',{class:'edge'+(e.s?' stream':'')});
+  if(e.pts.length){
+    const a={d:pathD(e.pts),stroke:C[e.c],'marker-end':'url(#a-'+e.c+')'};
+    if(e.bi)a['marker-start']='url(#a-'+e.c+')';
+    if(e.c==='consul')a['stroke-dasharray']='4 4';
+    el('path',a,g);
+  }
+  const t=el('text',{x:e.lx,y:e.ly,fill:C[e.c],'text-anchor':e.anchor||'middle'},g);
+  t.textContent=e.l;
+  g.dataset.f=e.f; g.dataset.t=e.t;
+  edgeEls.push(g);
+});
+
+const nodeEls={};
+for(const id in nodes){
+  const n=nodes[id];
+  const g=el('g',{class:'node',tabindex:0});
+  el('rect',{class:'box',x:n.x,y:n.y,width:n.w,height:n.h,rx:12},g);
+  const col=C[n.badge[1]];
+  el('rect',{x:n.x,y:n.y,width:5,height:n.h,rx:2,fill:col},g);
+  const bw=n.badge[0].length*7+16;
+  el('rect',{x:n.x+14,y:n.y+12,width:bw,height:18,rx:9,fill:col},g);
+  el('text',{class:'badge-t',x:n.x+14+bw/2,y:n.y+25,'text-anchor':'middle'},g).textContent=n.badge[0];
+  el('text',{class:'title',x:n.x+14,y:n.y+52},g).textContent=n.title;
+  el('text',{class:'sub',x:n.x+14,y:n.y+70},g).textContent=n.sub;
+  if(n.db){
+    const dw=n.db.length*6+18;
+    el('rect',{x:n.x+n.w-dw-10,y:n.y+12,width:dw,height:18,rx:9,fill:'#f1f5f9',stroke:'#dfe6ec'},g);
+    el('text',{class:'chip-t',x:n.x+n.w-dw/2-10,y:n.y+25,'text-anchor':'middle'},g).textContent=n.db;
+  }
+  if(id==='kong'){
+    ['CORS','rate limit','correlation-id','WebSocket'].forEach((s,i)=>{
+      el('text',{class:'sub',x:n.x+14,y:n.y+100+i*20},g).textContent='• '+s;
+    });
+  }
+  if(id==='orch'){
+    ['Saga : AdmissionHAD','Escalade : N1 → N2 → N3','Compensation · minuteurs'].forEach((s,i)=>{
+      el('text',{class:'sub',x:n.x+14,y:n.y+100+i*20},g).textContent='• '+s;
+    });
+  }
+  g.addEventListener('mouseenter',()=>highlight(id));
+  g.addEventListener('mouseleave',()=>highlight(null));
+  g.addEventListener('click',()=>select(id));
+  g.addEventListener('keydown',ev=>{if(ev.key==='Enter')select(id);});
+  nodeEls[id]=g;
+}
+
+function highlight(id){
+  if(!id){edgeEls.forEach(e=>e.classList.remove('dim'));for(const k in nodeEls)nodeEls[k].classList.remove('dim');return;}
+  if(id==='consul'){edgeEls.forEach(e=>e.classList.toggle('dim',e.dataset.f!=='consul'&&e.dataset.t!=='consul'));for(const k in nodeEls)nodeEls[k].classList.remove('dim');return;}
+  const linked=new Set([id]);
+  edgeEls.forEach(e=>{const on=e.dataset.f===id||e.dataset.t===id;e.classList.toggle('dim',!on);if(on){linked.add(e.dataset.f);linked.add(e.dataset.t);}});
+  for(const k in nodeEls)nodeEls[k].classList.toggle('dim',!linked.has(k));
+}
+
+const panel=document.getElementById('panel');
+function select(id){
+  for(const k in nodeEls)nodeEls[k].classList.toggle('sel',k===id);
+  const n=nodes[id];
+  let h=`<span class="pill" style="background:${C[n.badge[1]]}">${n.badge[0]}</span><h3>${n.title}</h3><div class="stack">${n.stack}</div>`;
+  for(const s in n.sections){h+=`<h4>${s}</h4><ul>${n.sections[s].map(x=>`<li>${x}</li>`).join('')}</ul>`;}
+  panel.innerHTML=h;
+}
+select('orch');
+
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));
+}));
+</script>
+</body>
+</html>
