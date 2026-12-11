@@ -1,4 +1,6 @@
+import { lazy } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Stage } from '../three/Stage';
 import { apiFetch } from '../api';
 import { config } from '../config';
 import { ErrorNote, Panel } from '../components/ui';
@@ -10,6 +12,8 @@ const ROLE: Record<string, string> = {
   orchestrator: 'Admission and escalation workflows', 'device-simulator': 'Simulated home devices',
 };
 
+const ServiceConstellation = lazy(() => import('../three/ServiceConstellation').then((m) => ({ default: m.ServiceConstellation })));
+
 export default function System() {
   const h = useQuery({ queryKey: ['health'], queryFn: () => apiFetch<Health[]>('/api/v1/system/health'), refetchInterval: 5000 });
   const links: [string, string][] = [
@@ -18,7 +22,23 @@ export default function System() {
     ['Care portal API (OpenAPI)', `${config.apiUrl}/api/v1/docs`],
     ['CNAM WSDL', `${config.apiUrl}/soap/cnam.wsdl`],
   ];
+  const nodes = (h.data ?? []).map((s) => ({ name: s.service, protocol: s.protocol, up: s.status === 'UP', instances: s.instances }));
+  const down = nodes.filter((n) => !n.up).length;
   return (
+    <div className="space-y-4">
+    {nodes.length > 0 && (
+      <section className="relative rounded-xl overflow-hidden bg-night text-white" aria-labelledby="constellation-title">
+        <Stage className="h-[320px] sm:h-[420px] w-full bg-night">
+          <ServiceConstellation services={nodes} className="h-[320px] sm:h-[420px] w-full" />
+        </Stage>
+        <div className="pointer-events-none absolute top-0 inset-x-0 p-4 sm:p-5 bg-gradient-to-b from-night/90 to-transparent">
+          <h2 id="constellation-title" className="text-lg sm:text-xl font-bold">Every call goes through one gateway</h2>
+          <p className="text-sm text-white/70">
+            {down ? `${down} of ${nodes.length} services down` : `All ${nodes.length} services up`}, found through Consul. Packets are coloured by protocol.
+          </p>
+        </div>
+      </section>
+    )}
     <div className="grid lg:grid-cols-[1fr_20rem] gap-4 items-start">
       <Panel title="Services" aside="From Consul health checks, refreshed every 5 seconds">
         {h.error && <div className="p-4"><ErrorNote error={h.error} /></div>}
@@ -43,6 +63,7 @@ export default function System() {
           {links.map(([l, u]) => <li key={u}><a href={u} target="_blank" rel="noreferrer" className="underline underline-offset-4">{l}</a></li>)}
         </ul>
       </Panel>
+    </div>
     </div>
   );
 }

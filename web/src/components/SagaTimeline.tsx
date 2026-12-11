@@ -1,4 +1,8 @@
+import { lazy } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
+import { Stage } from '../three/Stage';
+import type { RelayStation } from '../three/SagaRelay';
 import { apiFetch } from '../api';
 import { ProtocolBadge } from './ProtocolBadge';
 import { ErrorNote } from './ui';
@@ -17,6 +21,20 @@ const ADMISSION_PLAN: [string, string][] = [
   ['load_patient_profile', 'REST'], ['verify_apci_eligibility', 'SOAP'], ['request_prior_authorization', 'SOAP'],
   ['book_home_visit_and_equipment', 'REST'], ['provision_device', 'gRPC'], ['admit_to_virtual_bed', 'GraphQL'],
 ];
+
+const SagaRelay = lazy(() => import('../three/SagaRelay').then((m) => ({ default: m.SagaRelay })));
+const SHORT: Record<string, string> = {
+  load_patient_profile: 'Profile', verify_apci_eligibility: 'Eligibility', request_prior_authorization: 'Authorisation',
+  book_home_visit_and_equipment: 'Visit and kit', provision_device: 'Device', admit_to_virtual_bed: 'Virtual bed',
+};
+function stations(wf: Workflow): RelayStation[] {
+  return ADMISSION_PLAN.map(([name, protocol]) => {
+    const s = wf.steps.find((x) => x.name === name);
+    const state: RelayStation['state'] = !s ? 'pending' : s.compensated ? 'compensated'
+      : s.status === 'RUNNING' ? 'running' : s.status === 'DONE' ? 'done' : 'failed';
+    return { key: name, protocol, short: SHORT[name], state };
+  });
+}
 
 const LABEL: Record<string, string> = {
   load_patient_profile: 'Load patient profile from the care portal',
@@ -85,6 +103,7 @@ const MARK: Record<string, { sym: string; cls: string; text: string }> = {
 };
 
 export function SagaTimeline({ id }: { id: string }) {
+  const calm = useReducedMotion();
   const q = useQuery({
     queryKey: ['workflow', id],
     queryFn: () => apiFetch<Workflow>(`/api/v1/workflows/${id}`),
@@ -109,12 +128,25 @@ export function SagaTimeline({ id }: { id: string }) {
         <span className="text-sm text-muted">{wf.type === 'AdmissionHAD' ? 'Admission' : 'Deterioration escalation'} {wf.id}, started {dateTime(wf.createdAt)}</span>
         {wf.correlationId && <span className="text-xs text-muted">Request ID {wf.correlationId}</span>}
       </div>
+      {wf.type === 'AdmissionHAD' && (
+        <div className="mb-4 rounded-xl overflow-hidden bg-night">
+          <Stage className="h-[170px] sm:h-[210px] w-full bg-night">
+            <SagaRelay stations={stations(wf)} className="h-[170px] sm:h-[210px] w-full" />
+          </Stage>
+          <p className="px-4 py-2 text-xs text-white/60 border-t border-white/10">
+            Each pylon is one call to another service, coloured by its protocol. The light moves forward as steps succeed
+            {wf.status === 'COMPENSATED' ? ' and ran back through the steps that were rolled back.' : '.'}
+          </p>
+        </div>
+      )}
       <ol className="relative">
         {rows.map((s, i) => {
           const m = MARK[s.status] ?? MARK.DONE;
           const sum = summary(s.detail);
           return (
-            <li key={`${s.name}-${i}`} className="grid grid-cols-[2rem_1fr] gap-3 pb-4 relative">
+            <motion.li key={`${s.name}-${i}`} className="grid grid-cols-[2rem_1fr] gap-3 pb-4 relative"
+              initial={calm ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: Math.min(i, 8) * 0.05, duration: 0.35, ease: 'easeOut' }}>
               {i < rows.length - 1 && <span className="absolute left-[0.95rem] top-8 bottom-0 w-px bg-rule" aria-hidden />}
               <span className={`w-8 h-8 grid place-items-center font-bold rounded-full ${m.cls}`} aria-label={m.text}>{m.sym || i + 1}</span>
               <div className={s.pending ? 'text-muted' : ''}>
@@ -133,7 +165,7 @@ export function SagaTimeline({ id }: { id: string }) {
                   </details>
                 )}
               </div>
-            </li>
+            </motion.li>
           );
         })}
       </ol>

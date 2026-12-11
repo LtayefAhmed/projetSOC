@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useQuery, useSubscription } from '@apollo/client';
 import { PATIENT, VITALS_UPDATED, type Vitals } from '../gql';
 import { ALERT_TYPE, LEVEL_ACTION, PATHOLOGY, RISK, age, dateTime, humanize, riskOf, time } from '../format';
@@ -49,11 +50,15 @@ export function PatientDrawer({ patientId, onClose }: { patientId: string; onClo
   const series = [...history, ...live.filter((v) => +new Date(v.at) > lastHist)];
   const latest = series[series.length - 1] ?? p?.latestVitals;
   const risk = RISK[riskOf(p?.news2?.risk ?? p?.riskLevel)];
+  const calm = useReducedMotion();
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
-      <div className={`relative w-full max-w-2xl h-full overflow-y-auto bg-panel border-l-[8px] ${risk.bar} px-5 pb-8`}>
+      <motion.div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: calm ? 0 : 0.2 }} />
+      <motion.div className={`relative w-full max-w-2xl h-full overflow-y-auto bg-panel border-l-[8px] ${risk.bar} px-5 pb-8 shadow-2xl`}
+        initial={calm ? { opacity: 0 } : { x: '100%' }} animate={calm ? { opacity: 1 } : { x: 0 }} exit={calm ? { opacity: 0 } : { x: '100%' }}
+        transition={{ type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}>
         <div className="sticky top-0 bg-panel pt-4 pb-3 flex items-start gap-4 z-10">
           <News2Badge total={latest?.news2Total ?? p?.news2?.total} risk={p?.news2?.risk ?? p?.riskLevel} />
           <div className="flex-1 min-w-0">
@@ -141,7 +146,7 @@ export function PatientDrawer({ patientId, onClose }: { patientId: string; onClo
             </Section>
           </>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

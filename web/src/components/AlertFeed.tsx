@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApolloClient } from '@apollo/client';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ACK, type AlertRow } from '../gql';
 import { ALERT_TYPE, LEVEL_ACTION, ago, clock, startLevel, topLevel } from '../format';
 
@@ -28,6 +29,7 @@ const nameOf = (a: AlertRow) =>
 export function AlertFeed({ alerts, timeoutS, canAck, onOpen, now }: {
   alerts: AlertRow[]; timeoutS?: number; canAck: boolean; onOpen: (patientId: string) => void; now: number;
 }) {
+  const calm = useReducedMotion();
   const client = useApolloClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -60,6 +62,7 @@ export function AlertFeed({ alerts, timeoutS, canAck, onOpen, now }: {
       {failed && <p role="alert" className="px-4 py-2 text-risk-high text-sm">{failed}</p>}
       {cards.length === 0 && <p className="px-4 py-4 text-muted">No open alert. Handled alerts are listed below.</p>}
       <ul className="divide-y divide-rule">
+        <AnimatePresence initial={false}>
         {cards.map(({ lead: a, rest, latest }) => {
           const top = topLevel(a.type);
           const level = a.escalationLevel;
@@ -67,7 +70,10 @@ export function AlertFeed({ alerts, timeoutS, canAck, onOpen, now }: {
           const nextAt = timeoutS && level > 0 && level < top ? +new Date(a.raisedAt) + timeoutS * 1000 * (level - start + 1) : null;
           const repeats = rest.reduce<Record<string, number>>((m, r) => ({ ...m, [r.type]: (m[r.type] ?? 0) + 1 }), {});
           return (
-            <li key={a.patientId} className={`pl-3 pr-3 py-3 border-l-[6px] ${severity(a)} ${now - latest < 6000 ? 'arrive' : ''}`}>
+            <motion.li key={a.patientId} layout={!calm} initial={calm ? false : { opacity: 0, y: -12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }} exit={calm ? { opacity: 0 } : { opacity: 0, x: 40, transition: { duration: 0.25 } }}
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              className={`pl-3 pr-3 py-3 border-l-[6px] ${severity(a)} ${now - latest < 6000 ? 'arrive' : ''}`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-bold">{ALERT_TYPE[a.type] ?? a.type}{a.news2Total != null && a.type.startsWith('NEWS2') ? `, score ${a.news2Total}` : ''}</p>
@@ -101,9 +107,10 @@ export function AlertFeed({ alerts, timeoutS, canAck, onOpen, now }: {
                   </button>
                 )}
               </div>
-            </li>
+            </motion.li>
           );
         })}
+        </AnimatePresence>
       </ul>
       {handled.length > 0 && (
         <>
