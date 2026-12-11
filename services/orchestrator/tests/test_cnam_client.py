@@ -13,7 +13,7 @@ from app.logging_setup import request_id_var
 NS = "http://cnam.tn/had/v1"
 WSSE = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
 _contracts = os.environ.get("CONTRACTS_DIR")
-WSDL = (Path(_contracts) if _contracts else Path(__file__).resolve().parents[3] / "contracts") / "soap" / "cnam.wsdl"
+WSDL = (Path(_contracts) if _contracts else Path(__file__).resolve().parents[3] / "contracts") / "soap" / "cnam-had.wsdl"
 
 CANNED = f"""<?xml version="1.0" encoding="UTF-8"?>
 <SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"><SOAP-ENV:Body>

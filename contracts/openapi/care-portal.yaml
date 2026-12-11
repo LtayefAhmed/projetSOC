@@ -1,0 +1,1708 @@
+openapi: 3.1.0
+info:
+  title: HAD Connect - care-portal
+  description: 'Patient & family caregiver portal: home visits, equipment deliveries,
+    medication plan and adherence, caregiver delegation, interventions. Errors are
+    RFC 9457 problem+json; every POST honours the Idempotency-Key header.'
+  version: 1.0.0
+paths:
+  /api/v1/patients:
+    get:
+      tags:
+      - patients
+      summary: List patients visible to the caller
+      operationId: list_patients_api_v1_patients_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: ids
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Comma-separated patient ids (batch lookup)
+          title: Ids
+        description: Comma-separated patient ids (batch lookup)
+      - name: wardId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Wardid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_PatientOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/me:
+    get:
+      tags:
+      - patients
+      summary: The caller's own patient profile
+      operationId: get_me_api_v1_patients_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientOut'
+  /api/v1/patients/{patient_id}:
+    get:
+      tags:
+      - patients
+      summary: Get Patient
+      operationId: get_patient_api_v1_patients__patient_id__get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - patients
+      summary: Update contact details
+      operationId: patch_patient_api_v1_patients__patient_id__patch
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/caregivers:
+    get:
+      tags:
+      - caregivers
+      summary: List Delegations
+      operationId: list_delegations_api_v1_patients__patient_id__caregivers_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_DelegationOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - caregivers
+      summary: Grant a caregiver scoped access
+      operationId: create_delegation_api_v1_patients__patient_id__caregivers_post
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegationIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/caregivers/{delegation_id}:
+    delete:
+      tags:
+      - caregivers
+      summary: Revoke a delegation (idempotent)
+      operationId: revoke_delegation_api_v1_patients__patient_id__caregivers__delegation_id__delete
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: delegation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Delegation Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/home-visits:
+    get:
+      tags:
+      - home-visits
+      summary: List Visits
+      operationId: list_visits_api_v1_patients__patient_id__home_visits_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/VisitStatus'
+          - type: 'null'
+          title: Status
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_HomeVisitOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - home-visits
+      summary: Plan a home visit (Idempotency-Key)
+      operationId: create_visit_api_v1_patients__patient_id__home_visits_post
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeVisitIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeVisitOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/home-visits/{visit_id}:
+    get:
+      tags:
+      - home-visits
+      summary: Get Visit
+      operationId: get_visit_api_v1_patients__patient_id__home_visits__visit_id__get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: visit_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Visit Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeVisitOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - home-visits
+      summary: Reschedule, annotate or close a visit
+      operationId: patch_visit_api_v1_patients__patient_id__home_visits__visit_id__patch
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: visit_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Visit Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeVisitPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeVisitOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - home-visits
+      summary: Cancel a visit (soft, idempotent)
+      operationId: cancel_visit_api_v1_patients__patient_id__home_visits__visit_id__delete
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: visit_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Visit Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/equipment-deliveries:
+    get:
+      tags:
+      - equipment-deliveries
+      summary: List Deliveries
+      operationId: list_deliveries_api_v1_patients__patient_id__equipment_deliveries_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryStatus'
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_DeliveryOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - equipment-deliveries
+      summary: Schedule a delivery (Idempotency-Key)
+      operationId: create_delivery_api_v1_patients__patient_id__equipment_deliveries_post
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/equipment-deliveries/{delivery_id}:
+    get:
+      tags:
+      - equipment-deliveries
+      summary: Get Delivery
+      operationId: get_delivery_api_v1_patients__patient_id__equipment_deliveries__delivery_id__get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: delivery_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Delivery Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - equipment-deliveries
+      summary: Patch Delivery
+      operationId: patch_delivery_api_v1_patients__patient_id__equipment_deliveries__delivery_id__patch
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: delivery_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Delivery Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - equipment-deliveries
+      summary: Cancel a delivery (soft, idempotent)
+      operationId: cancel_delivery_api_v1_patients__patient_id__equipment_deliveries__delivery_id__delete
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: delivery_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Delivery Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/medication-plan:
+    get:
+      tags:
+      - medication
+      summary: Get Plan
+      operationId: get_plan_api_v1_patients__patient_id__medication_plan_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicationPlanOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - medication
+      summary: Replace the plan (items with a known id are updated, omitted items
+        are retired)
+      operationId: put_plan_api_v1_patients__patient_id__medication_plan_put
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicationPlanIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicationPlanOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/medication-intakes:
+    post:
+      tags:
+      - medication
+      summary: Tick a dose as taken (Idempotency-Key)
+      operationId: record_intake_api_v1_patients__patient_id__medication_intakes_post
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntakeIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntakeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - medication
+      summary: List Intakes
+      operationId: list_intakes_api_v1_patients__patient_id__medication_intakes_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: 'Default: 7 days ago'
+          title: From
+        description: 'Default: 7 days ago'
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_IntakeOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/patients/{patient_id}/adherence:
+    get:
+      tags:
+      - medication
+      summary: Adherence over the last 7 days
+      operationId: get_adherence_api_v1_patients__patient_id__adherence_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdherenceOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interventions:
+    get:
+      tags:
+      - interventions
+      summary: List interventions (newest first)
+      operationId: list_interventions_api_v1_interventions_get
+      parameters:
+      - name: patientId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Patientid
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InterventionStatus'
+          - type: 'null'
+          title: Status
+      - name: type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InterventionType'
+          - type: 'null'
+          title: Type
+      - name: alertId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Alertid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_InterventionOut_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - interventions
+      summary: 'Request an intervention (roles: system, coordinator, admin; Idempotency-Key)'
+      operationId: create_intervention_api_v1_interventions_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterventionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interventions/{intervention_id}:
+    get:
+      tags:
+      - interventions
+      summary: Get Intervention
+      operationId: get_intervention_api_v1_interventions__intervention_id__get
+      parameters:
+      - name: intervention_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Intervention Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterventionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - interventions
+      summary: Patch Intervention
+      operationId: patch_intervention_api_v1_interventions__intervention_id__patch
+      parameters:
+      - name: intervention_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Intervention Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterventionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/availability:
+    get:
+      tags:
+      - availability
+      summary: Slots for a day and visit type
+      operationId: get_availability_api_v1_availability_get
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: 'YYYY-MM-DD (default: today)'
+          title: Date
+        description: 'YYYY-MM-DD (default: today)'
+      - name: type
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/VisitType'
+          default: NURSE
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AdherenceOut:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        windowDays:
+          type: integer
+          title: Windowdays
+        expected:
+          type: integer
+          title: Expected
+        taken:
+          type: integer
+          title: Taken
+        rate:
+          type: number
+          title: Rate
+      type: object
+      required:
+      - patientId
+      - windowDays
+      - expected
+      - taken
+      - rate
+      title: AdherenceOut
+    AvailabilityOut:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        type:
+          $ref: '#/components/schemas/VisitType'
+        slots:
+          items:
+            $ref: '#/components/schemas/Slot'
+          type: array
+          title: Slots
+      type: object
+      required:
+      - date
+      - type
+      - slots
+      title: AvailabilityOut
+    DelegationIn:
+      properties:
+        caregiverUserId:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Caregiveruserid
+        scopes:
+          items:
+            $ref: '#/components/schemas/Scope'
+          type: array
+          minItems: 1
+          title: Scopes
+      additionalProperties: false
+      type: object
+      required:
+      - caregiverUserId
+      - scopes
+      title: DelegationIn
+    DelegationOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        patientId:
+          type: string
+          title: Patientid
+        caregiverUserId:
+          type: string
+          title: Caregiveruserid
+        scopes:
+          items:
+            $ref: '#/components/schemas/Scope'
+          type: array
+          title: Scopes
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+      type: object
+      required:
+      - id
+      - patientId
+      - caregiverUserId
+      - scopes
+      - createdAt
+      title: DelegationOut
+    DeliveryIn:
+      properties:
+        equipmentCode:
+          type: string
+          maxLength: 32
+          minLength: 1
+          title: Equipmentcode
+        scheduledAt:
+          type: string
+          format: date-time
+          title: Scheduledat
+      additionalProperties: false
+      type: object
+      required:
+      - equipmentCode
+      - scheduledAt
+      title: DeliveryIn
+    DeliveryOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        patientId:
+          type: string
+          title: Patientid
+        equipmentCode:
+          type: string
+          title: Equipmentcode
+        scheduledAt:
+          type: string
+          format: date-time
+          title: Scheduledat
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+      type: object
+      required:
+      - id
+      - patientId
+      - equipmentCode
+      - scheduledAt
+      - status
+      title: DeliveryOut
+    DeliveryPatch:
+      properties:
+        scheduledAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduledat
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryStatus'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      title: DeliveryPatch
+    DeliveryStatus:
+      type: string
+      enum:
+      - PLANNED
+      - DELIVERED
+      - CANCELLED
+      title: DeliveryStatus
+    EmergencyContact:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        relationship:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Relationship
+        phone:
+          type: string
+          maxLength: 32
+          minLength: 1
+          title: Phone
+      type: object
+      required:
+      - name
+      - relationship
+      - phone
+      title: EmergencyContact
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HomeVisitIn:
+      properties:
+        type:
+          $ref: '#/components/schemas/VisitType'
+        scheduledAt:
+          type: string
+          format: date-time
+          title: Scheduledat
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Notes
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - scheduledAt
+      title: HomeVisitIn
+    HomeVisitOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        patientId:
+          type: string
+          title: Patientid
+        type:
+          $ref: '#/components/schemas/VisitType'
+        scheduledAt:
+          type: string
+          format: date-time
+          title: Scheduledat
+        status:
+          $ref: '#/components/schemas/VisitStatus'
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - id
+      - patientId
+      - type
+      - scheduledAt
+      - status
+      title: HomeVisitOut
+    HomeVisitPatch:
+      properties:
+        scheduledAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduledat
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/VisitStatus'
+          - type: 'null'
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Notes
+      additionalProperties: false
+      type: object
+      title: HomeVisitPatch
+    IntakeIn:
+      properties:
+        itemId:
+          type: string
+          title: Itemid
+        takenAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Takenat
+      additionalProperties: false
+      type: object
+      required:
+      - itemId
+      title: IntakeIn
+    IntakeOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        patientId:
+          type: string
+          title: Patientid
+        itemId:
+          type: string
+          title: Itemid
+        takenAt:
+          type: string
+          format: date-time
+          title: Takenat
+      type: object
+      required:
+      - id
+      - patientId
+      - itemId
+      - takenAt
+      title: IntakeOut
+    InterventionIn:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        alertId:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Alertid
+        type:
+          $ref: '#/components/schemas/InterventionType'
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Notes
+      additionalProperties: false
+      type: object
+      required:
+      - patientId
+      - type
+      title: InterventionIn
+    InterventionOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        patientId:
+          type: string
+          title: Patientid
+        alertId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Alertid
+        type:
+          $ref: '#/components/schemas/InterventionType'
+        status:
+          $ref: '#/components/schemas/InterventionStatus'
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+        updatedAt:
+          type: string
+          format: date-time
+          title: Updatedat
+      type: object
+      required:
+      - id
+      - patientId
+      - type
+      - status
+      - createdAt
+      - updatedAt
+      title: InterventionOut
+    InterventionPatch:
+      properties:
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/InterventionStatus'
+          - type: 'null'
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Notes
+      additionalProperties: false
+      type: object
+      title: InterventionPatch
+    InterventionStatus:
+      type: string
+      enum:
+      - REQUESTED
+      - DISPATCHED
+      - DONE
+      - CANCELLED
+      title: InterventionStatus
+    InterventionType:
+      type: string
+      enum:
+      - AMBULANCE
+      - URGENT_HOME_VISIT
+      - TELECONSULT
+      title: InterventionType
+    MedicationItemIn:
+      properties:
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        drug:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Drug
+        dose:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Dose
+        times:
+          items:
+            type: string
+          type: array
+          maxItems: 12
+          minItems: 1
+          title: Times
+      additionalProperties: false
+      type: object
+      required:
+      - drug
+      - dose
+      - times
+      title: MedicationItemIn
+    MedicationItemOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        drug:
+          type: string
+          title: Drug
+        dose:
+          type: string
+          title: Dose
+        times:
+          items:
+            type: string
+          type: array
+          title: Times
+      type: object
+      required:
+      - id
+      - drug
+      - dose
+      - times
+      title: MedicationItemOut
+    MedicationPlanIn:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MedicationItemIn'
+          type: array
+          maxItems: 30
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: MedicationPlanIn
+    MedicationPlanOut:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        items:
+          items:
+            $ref: '#/components/schemas/MedicationItemOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - patientId
+      - items
+      title: MedicationPlanOut
+    Page_DelegationOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/DelegationOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: Page[DelegationOut]
+    Page_DeliveryOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/DeliveryOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: Page[DeliveryOut]
+    Page_HomeVisitOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/HomeVisitOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: Page[HomeVisitOut]
+    Page_IntakeOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/IntakeOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: Page[IntakeOut]
+    Page_InterventionOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/InterventionOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: Page[InterventionOut]
+    Page_PatientOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PatientOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: Page[PatientOut]
+    PatientOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        code:
+          type: string
+          title: Code
+        firstName:
+          type: string
+          title: Firstname
+        lastName:
+          type: string
+          title: Lastname
+        birthDate:
+          type: string
+          format: date
+          title: Birthdate
+        pathology:
+          type: string
+          title: Pathology
+        codeAPCI:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Codeapci
+        matriculeAssure:
+          type: string
+          title: Matriculeassure
+        wardId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Wardid
+        address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Address
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        emergencyContact:
+          anyOf:
+          - $ref: '#/components/schemas/EmergencyContact'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - code
+      - firstName
+      - lastName
+      - birthDate
+      - pathology
+      - matriculeAssure
+      title: PatientOut
+    PatientUpdate:
+      properties:
+        address:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Address
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 32
+          - type: 'null'
+          title: Phone
+        emergencyContact:
+          anyOf:
+          - $ref: '#/components/schemas/EmergencyContact'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      title: PatientUpdate
+    Scope:
+      type: string
+      enum:
+      - VISITS
+      - MEDICATION
+      - VITALS_SUMMARY
+      title: Scope
+    Slot:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        available:
+          type: boolean
+          title: Available
+      type: object
+      required:
+      - start
+      - end
+      - available
+      title: Slot
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VisitStatus:
+      type: string
+      enum:
+      - PLANNED
+      - DONE
+      - CANCELLED
+      title: VisitStatus
+    VisitType:
+      type: string
+      enum:
+      - NURSE
+      - DOCTOR
+      - TELECONSULT
+      title: VisitType
