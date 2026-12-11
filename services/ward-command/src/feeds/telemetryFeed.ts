@@ -37,7 +37,7 @@ export class TelemetryFeed {
   async start() {
     this.stopped = false;
     await this.openAlerts();
-    this.openVitals();
+    await this.openVitals();
   }
 
   stop() {
@@ -52,7 +52,13 @@ export class TelemetryFeed {
     this.timers.add(t);
   }
 
+  private async refreshClient() {
+    try { await this.deps.client.refresh?.(); } catch (e) { log('warn', 'telemetry address refresh failed', { err: String(e) }); }
+  }
+
   private async openAlerts() {
+    if (this.stopped) return;
+    await this.refreshClient();
     if (this.stopped) return;
     const since = await this.deps.repo.getCursor('alerts');
     const stream = this.deps.client.subscribeAlerts({ since_event_seq: String(since) });
@@ -84,7 +90,9 @@ export class TelemetryFeed {
     if (seq > (await repo.getCursor('alerts'))) await repo.setCursor('alerts', seq);
   }
 
-  private openVitals() {
+  private async openVitals() {
+    if (this.stopped) return;
+    await this.refreshClient();
     if (this.stopped) return;
     const stream = this.deps.client.subscribeVitals({ patient_ids: [] });
     this.vitalsStream = stream;
@@ -94,7 +102,7 @@ export class TelemetryFeed {
       failed = true;
       const wait = this.vitalsBackoff;
       this.vitalsBackoff = Math.min(this.vitalsBackoff * 2, this.max);
-      this.later(() => this.openVitals(), wait);
+      this.later(() => { void this.openVitals(); }, wait);
     };
     stream.on('data', (raw: RawVitalsSnapshot) => {
       this.vitalsBackoff = this.min;

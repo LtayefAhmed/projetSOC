@@ -42,6 +42,7 @@ export function fakeTelemetry() {
       acked.push(a);
       return a;
     }),
+    decommissionDevice: vi.fn(async ({ device_id }: { device_id: string }) => ({ device_id, status: 'DECOMMISSIONED' })),
   } as unknown as TelemetryClientLike;
   return { telemetry, acked };
 }

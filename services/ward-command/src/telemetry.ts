@@ -28,6 +28,9 @@ export interface TelemetryClientLike {
   subscribeAlerts(req: { since_event_seq: string }): StreamLike<RawAlert>;
   subscribeVitals(req: { patient_ids: string[] }): StreamLike<RawVitalsSnapshot>;
   acknowledgeAlert(req: { alert_id: string; user_id: string }): Promise<RawAlert>;
+  decommissionDevice(req: { device_id: string }): Promise<unknown>;
+  /** Re-resolve the service address (Consul) and reconnect if it moved. Optional for fakes. */
+  refresh?(): Promise<void>;
 }
 
 export const tsToIso = (t: RawTimestamp | null | undefined) =>
@@ -66,23 +69,44 @@ function findProto(): string {
   return found;
 }
 
-/** grpc-js implementation. Adds x-request-id metadata and per-call deadlines on unary calls. */
+/** grpc-js implementation. Follows the address Consul reports: `refresh()` runs before every stream (re)connect
+ * and every unary call, so a recreated telemetry container is picked up without restarting ward-command. */
 export class GrpcTelemetryClient implements TelemetryClientLike {
   private client: any;
+  private readonly Service: any;
+  target = '';
 
-  constructor(address: string) {
+  constructor(private readonly resolveTarget: () => Promise<string>) {
     const def = protoLoader.loadSync(findProto(), { keepCase: true, longs: String, enums: String, defaults: true, oneofs: true });
     const pkg = grpc.loadPackageDefinition(def) as any;
-    this.client = new pkg.hadconnect.telemetry.v1.TelemetryService(address, grpc.credentials.createInsecure());
+    this.Service = pkg.hadconnect.telemetry.v1.TelemetryService;
   }
+
+  async refresh() {
+    const t = await this.resolveTarget();
+    if (t === this.target && this.client) return;
+    this.client?.close();
+    this.client = new this.Service(t, grpc.credentials.createInsecure());
+    this.target = t;
+  }
+
+  close() { this.client?.close(); }
 
   subscribeAlerts(req: { since_event_seq: string }) { return this.client.SubscribeAlerts(req) as StreamLike<RawAlert>; }
   subscribeVitals(req: { patient_ids: string[] }) { return this.client.SubscribeVitals(req) as StreamLike<RawVitalsSnapshot>; }
 
-  acknowledgeAlert(req: { alert_id: string; user_id: string }, requestId?: string): Promise<RawAlert> {
+  private unary<T>(method: string, req: unknown, requestId?: string): Promise<T> {
     const md = new grpc.Metadata();
     if (requestId) md.set('x-request-id', requestId);
-    return new Promise((resolve, reject) =>
-      this.client.AcknowledgeAlert(req, md, { deadline: Date.now() + 3000 }, (err: Error | null, res: RawAlert) => (err ? reject(err) : resolve(res))));
+    return this.refresh().then(() => new Promise<T>((resolve, reject) =>
+      this.client[method](req, md, { deadline: Date.now() + 3000 }, (err: Error | null, res: T) => (err ? reject(err) : resolve(res)))));
+  }
+
+  acknowledgeAlert(req: { alert_id: string; user_id: string }, requestId?: string): Promise<RawAlert> {
+    return this.unary<RawAlert>('AcknowledgeAlert', req, requestId);
+  }
+
+  decommissionDevice(req: { device_id: string }, requestId?: string): Promise<unknown> {
+    return this.unary('DecommissionDevice', req, requestId);
   }
 }

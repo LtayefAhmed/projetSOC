@@ -39,7 +39,8 @@ async function main() {
   });
   const pubsub = new PubSub();
   const portal = new HttpPortalClient(async () => `http://${await resolve('care-portal', 8000)}`);
-  const telemetry = new GrpcTelemetryClient(await resolve('telemetry', 50051));
+  const telemetry = new GrpcTelemetryClient(() => resolve('telemetry', 50051));
+  await telemetry.refresh();
   const feed = new TelemetryFeed({ client: telemetry, repo, pubsub });
   await feed.start();
 

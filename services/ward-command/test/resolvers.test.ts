@@ -75,6 +75,37 @@ describe('patient(id)', () => {
   });
 });
 
+describe('dischargePatient', () => {
+  const admit = `mutation($i: AdmitPatientInput!){ admitPatient(input:$i){ id } }`;
+  const discharge = `mutation($id: ID!){ dischargePatient(admissionId:$id){ id status } }`;
+
+  it('frees the bed and decommissions the home device so it stops streaming', async () => {
+    const repo = await seededRepo(2);
+    const { telemetry } = fakeTelemetry();
+    const a = await run({ repo, telemetry, user: user('system'), query: admit,
+      variables: { i: { patientId: PIDS[8], wardId: 'ward-cardio', deviceId: 'dev-9', workflowId: 'wf-d1' } } });
+    const id = (a.data as any).admitPatient.id;
+    const res = await run({ repo, telemetry, user: user('system'), query: discharge, variables: { id } });
+    expect(res.errors).toBeUndefined();
+    expect((res.data as any).dischargePatient.status).toBe('DISCHARGED');
+    expect(telemetry.decommissionDevice).toHaveBeenCalledWith({ device_id: 'dev-9' });
+  });
+
+  it('reports UPSTREAM_UNAVAILABLE when the device cannot be stopped, and a retry finishes the job', async () => {
+    const repo = await seededRepo(2);
+    const { telemetry } = fakeTelemetry();
+    const a = await run({ repo, telemetry, user: user('system'), query: admit,
+      variables: { i: { patientId: PIDS[8], wardId: 'ward-cardio', deviceId: 'dev-9', workflowId: 'wf-d2' } } });
+    const id = (a.data as any).admitPatient.id;
+    (telemetry.decommissionDevice as any).mockRejectedValueOnce(new Error('14 UNAVAILABLE'));
+    const first = await run({ repo, telemetry, user: user('system'), query: discharge, variables: { id } });
+    expect(first.errors?.[0].extensions?.code).toBe('UPSTREAM_UNAVAILABLE');
+    const retry = await run({ repo, telemetry, user: user('system'), query: discharge, variables: { id } });
+    expect(retry.errors).toBeUndefined();
+    expect(telemetry.decommissionDevice).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('admitPatient', () => {
   const m = `mutation($i: AdmitPatientInput!){ admitPatient(input:$i){ id bedNumber status } }`;
 

@@ -124,6 +124,11 @@ export const resolvers = {
         const adm = await ctx.repo.discharge(a.admissionId);
         const bed = (await ctx.repo.listBeds(adm.wardId)).find((b) => b.number === adm.bedNumber);
         if (bed) ctx.pubsub.publish('BED_UPDATED', bed);
+        if (adm.deviceId) {
+          // a discharged patient's device must stop streaming, or its alerts keep escalating; idempotent, so retry-safe
+          try { await ctx.telemetry.decommissionDevice({ device_id: adm.deviceId }); }
+          catch { throw new GraphQLError('Discharged, but the home device could not be stopped: retry the discharge', { extensions: { code: 'UPSTREAM_UNAVAILABLE' } }); }
+        }
         return adm;
       } catch (e) { return gqlErrorFrom(e); }
     },

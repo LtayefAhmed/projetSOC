@@ -64,6 +64,26 @@ describe('TelemetryFeed', () => {
     feed.stop();
   });
 
+  it('re-resolves the telemetry address before every (re)connect', async () => {
+    const repo = new MemoryRepo();
+    const streams: FakeStream[] = [];
+    const client = {
+      refresh: vi.fn(async () => undefined),
+      subscribeAlerts: vi.fn(() => { const s = new FakeStream(); streams.push(s); return s; }),
+      subscribeVitals: vi.fn(() => new FakeStream()),
+      acknowledgeAlert: vi.fn(),
+    } as unknown as TelemetryClientLike & { refresh: ReturnType<typeof vi.fn> };
+    const feed = new TelemetryFeed({ client, repo, pubsub: new PubSub(), minBackoffMs: 1, maxBackoffMs: 5 });
+    await feed.start();
+    await tick();
+    const before = client.refresh.mock.calls.length;
+    streams[0].emit('error', new Error('UNAVAILABLE'));   // telemetry container recreated with a new address
+    await new Promise((r) => setTimeout(r, 30));
+    expect(client.subscribeAlerts).toHaveBeenCalledTimes(2);
+    expect(client.refresh.mock.calls.length).toBeGreaterThan(before);
+    feed.stop();
+  });
+
   it('stores vitals snapshots and publishes vitals updates', async () => {
     const repo = new MemoryRepo();
     const pubsub = new PubSub();
