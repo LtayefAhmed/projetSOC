@@ -130,7 +130,7 @@ class Store:
             "context": json.loads(row.context or "{}"), "correlationId": row.correlation_id,
             "createdAt": _iso(row.created_at), "updatedAt": _iso(row.updated_at),
             "steps": [{
-                "name": s.name, "protocol": s.protocol, "status": s.status, "startedAt": _iso(s.started_at),
+                "id": s.id, "name": s.name, "protocol": s.protocol, "status": s.status, "startedAt": _iso(s.started_at),
                 "finishedAt": _iso(s.finished_at), "error": s.error, "compensated": bool(s.compensated),
                 "detail": json.loads(s.detail) if s.detail else None,
             } for s in steps],
@@ -155,6 +155,11 @@ class Store:
                 steps = c.execute(select(workflow_steps).where(workflow_steps.c.workflow_id == row.id).order_by(workflow_steps.c.id)).all()
                 out.append(self._wf_dict(row, steps))
             return out
+
+    def running_workflow_ids(self, type_: str) -> list[str]:
+        with self.engine.connect() as c:
+            return [r.id for r in c.execute(select(workflow_instances.c.id).where(
+                workflow_instances.c.type == type_, workflow_instances.c.status == "RUNNING")).all()]
 
     def running_admission(self, patient_id: str) -> bool:
         with self.engine.connect() as c:
@@ -190,13 +195,15 @@ class Store:
                 escalations.c.patient_id == patient_id, escalations.c.status == "RUNNING")).all()
         return [self.get_escalation(r.alert_id) for r in rows]
 
-    def covering_escalation(self, patient_id: str, since: float, min_level: int) -> dict | None:
-        """Most recent non-absorbed escalation for the patient, created after `since`, already at level >= min_level."""
+    def covering_escalation(self, patient_id: str, since: float, min_level: int, alert_types: list[str] | None = None) -> dict | None:
+        """Most recent non-absorbed escalation for the patient and alert family, created after `since`, at level >= min_level."""
         with self.engine.connect() as c:
-            r = c.execute(select(escalations.c.alert_id).where(
+            q = select(escalations.c.alert_id).where(
                 escalations.c.patient_id == patient_id, escalations.c.status != "ABSORBED",
-                escalations.c.created_at >= since, escalations.c.level >= min_level,
-            ).order_by(escalations.c.created_at.desc()).limit(1)).first()
+                escalations.c.created_at >= since, escalations.c.level >= min_level)
+            if alert_types is not None:
+                q = q.where(escalations.c.alert_type.in_(alert_types))
+            r = c.execute(q.order_by(escalations.c.created_at.desc()).limit(1)).first()
         return self.get_escalation(r.alert_id) if r else None
 
     def update_escalation(self, alert_id: int, **values) -> None:
@@ -208,7 +215,7 @@ class Store:
     def due_escalations(self, now: float) -> list[dict]:
         with self.engine.connect() as c:
             rows = c.execute(select(escalations.c.alert_id).where(
-                escalations.c.status == "RUNNING", escalations.c.due_at.is_not(None), escalations.c.due_at <= now)).all()
+                escalations.c.status.in_(("RUNNING", "RETRYING")), escalations.c.due_at.is_not(None), escalations.c.due_at <= now)).all()
         return [self.get_escalation(r.alert_id) for r in rows]
 
     # ---- alert cursor ----

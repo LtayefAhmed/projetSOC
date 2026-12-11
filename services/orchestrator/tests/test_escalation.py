@@ -112,3 +112,71 @@ async def test_more_severe_alert_supersedes_running_escalation_so_only_one_ambul
     ambulances = [c for c in deps.portal.calls if c[0] == "create_intervention" and c[1] == "AMBULANCE"]
     assert len(ambulances) == 1
     assert deps.store.get_escalation(50)["status"] == "SUPERSEDED"
+
+
+def _ambulances(deps):
+    return [c for c in deps.portal.calls if c[0] == "create_intervention" and c[1] == "AMBULANCE"]
+
+
+async def test_a_different_alert_after_an_acknowledgement_gets_its_own_escalation(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(60, "SINGLE_PARAMETER_RED", news2=3, patient="P04", seq=1))
+    await engine.handle_alert(alert(60, "SINGLE_PARAMETER_RED", status="ACKNOWLEDGED", patient="P04", seq=2))
+    await engine.handle_alert(alert(61, "HYPOGLYCEMIA", news2=None, patient="P04", seq=3))
+    esc = deps.store.get_escalation(61)
+    assert esc["status"] == "RUNNING"
+    assert deps.ward.sheets["61"]["level"] == 1
+
+
+async def test_an_unrelated_alert_does_not_supersede_a_running_ladder(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(62, "NEWS2_MEDIUM", news2=6))
+    await engine.handle_alert(alert(63, "FALL", movement_after=True))
+    assert deps.store.get_escalation(62)["status"] == "RUNNING"
+    assert deps.store.get_escalation(63)["status"] == "RUNNING"
+
+
+async def test_ambulance_dispatch_is_retried_until_it_succeeds(deps):
+    deps.portal.fail_interventions["AMBULANCE"] = 5          # ~ care-portal down for a few seconds
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5, retry_s=0.01)
+    await engine.handle_alert(alert(70, "NEWS2_HIGH", news2=9))
+    assert deps.store.get_escalation(70)["status"] == "RETRYING"
+    assert "AMBULANCE_REQUEST_FAILED" in deps.ward.sheets["70"]["actions"]
+    for _ in range(10):
+        await asyncio.sleep(0.02)
+        await engine.tick()
+    assert deps.store.get_escalation(70)["status"] == "DONE"
+    assert "DISPATCH_AMBULANCE" in deps.ward.sheets["70"]["actions"]
+    assert all(c[2] == "70:L3:ambulance" for c in _ambulances(deps))   # same key: at most one ambulance
+
+
+async def test_acknowledgement_does_not_cancel_a_pending_ambulance(deps):
+    deps.portal.fail_interventions["AMBULANCE"] = 1
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5, retry_s=0.01)
+    await engine.handle_alert(alert(71, "NEWS2_HIGH", news2=9, seq=1))
+    await engine.handle_alert(alert(71, "NEWS2_HIGH", status="ACKNOWLEDGED", seq=2))
+    await asyncio.sleep(0.02)
+    await engine.tick()
+    assert deps.store.get_escalation(71)["status"] == "DONE"
+    assert len(_ambulances(deps)) == 2   # one failed attempt, one that went through
+
+
+async def test_replayed_alert_that_was_already_acknowledged_dispatches_nothing(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5, replay_grace_s=0.05)
+    old = time.time() - 20 * 60
+    await engine.handle_alert(alert(80, "NEWS2_HIGH", news2=9, seq=1, raised_at=old))
+    await engine.handle_alert(alert(80, "NEWS2_HIGH", status="ACKNOWLEDGED", seq=2, raised_at=old))
+    await asyncio.sleep(0.06)
+    await engine.tick()
+    assert not _ambulances(deps)
+    assert deps.store.get_escalation(80)["status"] == "STOPPED"
+
+
+async def test_replayed_alert_still_open_escalates_after_the_grace_period(deps):
+    engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5, replay_grace_s=0.02)
+    await engine.handle_alert(alert(81, "NEWS2_HIGH", news2=9, raised_at=time.time() - 20 * 60))
+    assert not _ambulances(deps)
+    await asyncio.sleep(0.03)
+    await engine.tick()
+    assert ("create_intervention", "AMBULANCE", "81:L3:ambulance") in deps.portal.calls
+    assert deps.store.get_escalation(81)["status"] == "DONE"

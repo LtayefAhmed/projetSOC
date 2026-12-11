@@ -25,7 +25,8 @@ def to_event(a) -> AlertEvent:
     return AlertEvent(
         alert_id=int(a.alert_id), patient_id=a.patient_id, device_id=a.device_id, type=pb.AlertType.Name(a.type),
         status=pb.AlertStatus.Name(a.status), news2_total=a.news2.total if a.HasField("news2") else None, detail=a.detail,
-        fall_movement_after=a.fall_movement_after, acknowledged_by=a.acknowledged_by, event_seq=int(a.event_seq))
+        fall_movement_after=a.fall_movement_after, acknowledged_by=a.acknowledged_by, event_seq=int(a.event_seq),
+        raised_at=a.raised_at.ToSeconds() + a.raised_at.nanos / 1e9 if a.HasField("raised_at") else None)
 
 
 class TelemetryClient:

@@ -66,6 +66,9 @@ class FakePortal:
     def __init__(self):
         self.calls: list[tuple] = []
         self._n = 0
+        self.fail_interventions: dict[str, int] = {}   # type -> how many more attempts fail
+        self.fail_delivery_after = None                  # fail every delivery after this many succeeded
+        self._keys: dict[str, dict] = {}                 # idempotency replay, like care-portal
 
     def _id(self):
         self._n += 1
@@ -78,20 +81,29 @@ class FakePortal:
 
     async def create_home_visit(self, patient_id, body, idempotency_key):
         self.calls.append(("create_home_visit", patient_id, idempotency_key))
-        return {"id": self._id(), **body}
+        return self._keys.setdefault(idempotency_key, {"id": self._id(), **body})
 
     async def cancel_home_visit(self, patient_id, visit_id):
         self.calls.append(("cancel_home_visit", visit_id))
 
     async def create_delivery(self, patient_id, body, idempotency_key):
         self.calls.append(("create_delivery", patient_id, idempotency_key))
-        return {"id": self._id(), **body}
+        if idempotency_key in self._keys:
+            return self._keys[idempotency_key]
+        done = len([k for k in self._keys if ":delivery:" in k])
+        if self.fail_delivery_after is not None and done >= self.fail_delivery_after:
+            self.fail_delivery_after = None
+            raise ConnectionError("care-portal unavailable")
+        return self._keys.setdefault(idempotency_key, {"id": self._id(), **body})
 
     async def cancel_delivery(self, patient_id, delivery_id):
         self.calls.append(("cancel_delivery", delivery_id))
 
     async def create_intervention(self, body, idempotency_key):
         self.calls.append(("create_intervention", body["type"], idempotency_key))
+        if self.fail_interventions.get(body["type"], 0) > 0:
+            self.fail_interventions[body["type"]] -= 1
+            raise ConnectionError("care-portal restarting")
         return {"id": self._id(), **body, "status": "REQUESTED"}
 
 
@@ -100,13 +112,20 @@ class FakeWard:
         self.calls: list[tuple] = []
         self.admitted: set[str] = set()
         self.sheets: dict[str, dict] = {}
+        self.admit_commits_then_fails = False
+        self.admit_hangs: asyncio.Event | None = None
 
     async def is_admitted(self, patient_id):
         return patient_id in self.admitted
 
     async def admit(self, patient_id, ward_id, device_id, workflow_id):
         self.calls.append(("admitPatient", patient_id, workflow_id))
+        if self.admit_hangs is not None:
+            await self.admit_hangs.wait()
         self.admitted.add(patient_id)
+        if self.admit_commits_then_fails:
+            self.admit_commits_then_fails = False
+            raise TimeoutError("response lost after commit")
         return {"id": f"adm-{workflow_id}", "bedNumber": 5}
 
     async def discharge(self, admission_id):
@@ -122,6 +141,7 @@ class FakeTelemetry:
     def __init__(self):
         self.calls: list[tuple] = []
         self.fail_provision = False
+        self.provision_commits_then_fails = False
         self.streams: list = []          # list of lists of AlertEvent / Exception, one per subscribe call
         self.subscribe_args: list[int] = []
 
@@ -129,6 +149,9 @@ class FakeTelemetry:
         self.calls.append(("ProvisionDevice", patient_id, idempotency_key))
         if self.fail_provision:
             raise ConnectionError("telemetry unavailable")
+        if self.provision_commits_then_fails:
+            self.provision_commits_then_fails = False
+            raise TimeoutError("deadline exceeded after commit")
         return {"device_id": f"dev-{patient_id[-4:]}", "device_token": "tok"}
 
     async def decommission(self, device_id):
@@ -149,11 +172,11 @@ class FakeTelemetry:
             await asyncio.sleep(3600)  # stay connected (live tail)
 
 
-def alert(alert_id, type_="NEWS2_MEDIUM", status="OPEN", seq=None, patient="P01", movement_after=False, news2=5):
+def alert(alert_id, type_="NEWS2_MEDIUM", status="OPEN", seq=None, patient="P01", movement_after=False, news2=5, raised_at=None):
     return AlertEvent(
         alert_id=alert_id, patient_id=PATIENTS[patient]["id"], device_id="d1", type=type_, status=status,
         news2_total=news2, detail="", fall_movement_after=movement_after, acknowledged_by="nurse1" if status != "OPEN" else "",
-        event_seq=seq if seq is not None else alert_id,
+        event_seq=seq if seq is not None else alert_id, raised_at=raised_at,
     )
 
 

@@ -16,7 +16,7 @@ from app.consul import deregister, register_in_background, services_health
 from app.db import DuplicateWorkflow
 from app.deps import Deps, Settings
 from app.logging_setup import request_id_var, setup_logging
-from app.workflows.admission import DEFAULT_EQUIPMENT, AdmissionRequest, acts_for, run_admission
+from app.workflows.admission import DEFAULT_EQUIPMENT, AdmissionRequest, acts_for, recover_admissions, run_admission
 from app.workflows.escalation import EscalationEngine
 
 log = logging.getLogger("orchestrator")
@@ -75,6 +75,17 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                         log.exception("escalation tick failed")
 
             tasks.add(asyncio.create_task(timer()))
+
+            async def recover():
+                # admissions left RUNNING by a previous process (restart, crash) are rolled back once at startup
+                try:
+                    ids = await recover_admissions(deps)
+                    if ids:
+                        log.warning("recovered interrupted admissions", extra={"workflows": ids})
+                except Exception:  # noqa: BLE001
+                    log.exception("admission recovery failed")
+
+            tasks.add(asyncio.create_task(recover()))
         yield
         for t in tasks:
             t.cancel()

@@ -41,7 +41,7 @@ async def test_technical_failure_compensates_in_reverse_order(store):
     store.create_workflow("wf2", "AdmissionHAD", patient_id="p1")
     status = await run_saga(store, "wf2", make_steps(log, fail_at=4), {})
     assert status == "COMPENSATED"
-    assert log == ["do1", "do2", "do3", "undo3", "undo2", "undo1"]
+    assert log == ["do1", "do2", "do3", "undo4", "undo3", "undo2", "undo1"]
     steps = store.get_workflow("wf2")["steps"]
     assert steps[3]["status"] == "FAILED" and "boom" in steps[3]["error"]
     assert all(s["compensated"] for s in steps[:3])
@@ -62,3 +62,20 @@ async def test_failing_compensation_marks_workflow_failed(store):
     status = await run_saga(store, "wf4", make_steps(log, fail_at=3, failing_compensation=2), {})
     assert status == "FAILED"
     assert "undo1" in log  # keeps compensating the rest
+
+
+async def test_failed_step_is_itself_compensated_because_it_may_have_committed(store):
+    log = []
+    store.create_workflow("wf5", "AdmissionHAD", patient_id="p1")
+    status = await run_saga(store, "wf5", make_steps(log, fail_at=2), {})
+    assert status == "COMPENSATED"
+    assert log == ["do1", "undo2", "undo1"]
+    steps = store.get_workflow("wf5")["steps"]
+    assert steps[1]["status"] == "FAILED" and steps[1]["compensated"]
+
+
+async def test_rejected_step_is_not_compensated(store):
+    log = []
+    store.create_workflow("wf6", "AdmissionHAD", patient_id="p1")
+    await run_saga(store, "wf6", make_steps(log, reject_at=2), {})
+    assert "undo2" not in log

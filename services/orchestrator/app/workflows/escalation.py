@@ -6,6 +6,12 @@ L3 SAMU    : + in parallel: CNAM TRANSPORT_URGENCE authorisation (SOAP) and AMBU
              Billing never blocks an emergency: on CNAM timeout/error the ambulance still leaves and
              coverage is PENDING_VERIFICATION.
 An unacknowledged alert climbs one level every `timeout_s`; acknowledgement (status != OPEN on the gRPC stream) stops it.
+
+Safety rules:
+- repeats are absorbed, and more severe alerts supersede, only within one alert family (NEWS2 family, else same type);
+- a failed ambulance request keeps the escalation RETRYING until it goes through, even if the alert is acknowledged;
+- an OPEN event replayed long after it was raised waits a short grace period first, so an ACK later in the
+  same replay stops it before anything is dispatched.
 """
 import asyncio
 import logging
@@ -18,6 +24,15 @@ from app.models import AlertEvent
 log = logging.getLogger("orchestrator.escalation")
 
 ABSORB_WINDOW_S = float(os.environ.get("ESCALATION_ABSORB_WINDOW_S", "900"))
+RETRY_S = float(os.environ.get("ESCALATION_RETRY_S", "5"))
+REPLAY_STALE_S = float(os.environ.get("ESCALATION_REPLAY_STALE_S", "30"))
+REPLAY_GRACE_S = float(os.environ.get("ESCALATION_REPLAY_GRACE_S", "5"))
+NEWS2_FAMILY = ["SINGLE_PARAMETER_RED", "NEWS2_MEDIUM", "NEWS2_HIGH"]
+
+
+def family(alert_type: str) -> list[str]:
+    """Alerts that describe the same deterioration (mirrors telemetry's dedup families)."""
+    return NEWS2_FAMILY if alert_type in NEWS2_FAMILY else [alert_type]
 TRIGGERS = {"NEWS2_MEDIUM", "NEWS2_HIGH", "SINGLE_PARAMETER_RED", "HYPOGLYCEMIA", "FALL", "DEVICE_SILENT", "CUSTOM_THRESHOLD"}
 
 
@@ -34,8 +49,10 @@ def max_level(a: AlertEvent) -> int:
 
 
 class EscalationEngine:
-    def __init__(self, deps, timeout_s: float | None = None, soap_timeout_s: float | None = None):
+    def __init__(self, deps, timeout_s: float | None = None, soap_timeout_s: float | None = None,
+                 retry_s: float = RETRY_S, replay_grace_s: float = REPLAY_GRACE_S, replay_stale_s: float = REPLAY_STALE_S):
         self.deps = deps
+        self.retry_s, self.replay_grace_s, self.replay_stale_s = retry_s, replay_grace_s, replay_stale_s
         self.timeout_s = timeout_s if timeout_s is not None else deps.settings.escalation_timeout_s
         self.soap_timeout_s = soap_timeout_s if soap_timeout_s is not None else deps.settings.soap_timeout_s
         self._lock = asyncio.Lock()
@@ -56,7 +73,8 @@ class EscalationEngine:
             return  # replayed event: already handled (idempotent per alert_id)
         # Telemetry re-raises a sustained deterioration as a new alert_id after its dedup window:
         # absorb it into the patient's recent escalation unless it is more severe (no second ambulance).
-        cover = store.covering_escalation(a.patient_id, since=time.time() - ABSORB_WINDOW_S, min_level=initial_level(a))
+        cover = store.covering_escalation(a.patient_id, since=time.time() - ABSORB_WINDOW_S, min_level=initial_level(a),
+                                          alert_types=family(a.type))
         if cover:
             store.create_escalation(a.alert_id, cover["workflow_id"], a.patient_id, a.type, a.news2_total, 0, 0, None,
                                     {"absorbedBy": cover["alert_id"]}, status="ABSORBED")
@@ -66,6 +84,8 @@ class EscalationEngine:
             return
         # A more severe alert takes over: stop the patient's running ladder so its timer cannot dispatch a second ambulance.
         for old in store.running_escalations(a.patient_id):
+            if old["alert_type"] not in family(a.type):
+                continue   # a different problem keeps its own ladder
             store.update_escalation(old["alert_id"], status="SUPERSEDED", due_at=None)
             step = store.start_step(old["workflow_id"], "superseded_by_alert", "gRPC")
             store.finish_step(step, "DONE", detail={"alertId": a.alert_id, "type": a.type, "news2": a.news2_total})
@@ -74,16 +94,22 @@ class EscalationEngine:
         store.create_workflow(wf_id, "DeteriorationEscalation", patient_id=a.patient_id, alert_id=a.alert_id,
                               context={"alertType": a.type, "news2": a.news2_total})
         level, top = initial_level(a), max_level(a)
-        due = None if level >= top else time.time() + self.timeout_s
+        stale = a.raised_at is not None and time.time() - a.raised_at > self.replay_stale_s
+        if stale:
+            # replayed after downtime: park one level below, the timer starts the real level after the grace period
+            level, due = level - 1, time.time() + self.replay_grace_s
+        else:
+            due = None if level >= top else time.time() + self.timeout_s
         if not store.create_escalation(a.alert_id, wf_id, a.patient_id, a.type, a.news2_total, level, top, due, {"actions": []}):
             return
         step = store.start_step(wf_id, "receive_alert", "gRPC")
-        store.finish_step(step, "DONE", detail={"alertId": a.alert_id, "type": a.type, "news2": a.news2_total, "eventSeq": a.event_seq})
+        store.finish_step(step, "DONE", detail={"alertId": a.alert_id, "type": a.type, "news2": a.news2_total, "eventSeq": a.event_seq,
+                                                **({"replayedAfterS": round(time.time() - a.raised_at)} if stale else {})})
         await self._enrich(wf_id, a)
+        if stale:
+            return
         await self._run_level(a.alert_id, level)
-        if level >= top:
-            store.update_escalation(a.alert_id, status="DONE", due_at=None)
-            store.set_status(wf_id, "COMPLETED")
+        self._settle(a.alert_id, wf_id, level, top)
 
     def _stop(self, a: AlertEvent) -> None:
         store = self.deps.store
@@ -102,14 +128,41 @@ class EscalationEngine:
         now = now if now is not None else time.time()
         async with self._lock:
             for esc in self.deps.store.due_escalations(now):
+                if esc["status"] == "RETRYING":
+                    await self._retry_ambulance(esc, now)
+                    continue
                 level = esc["level"] + 1
                 top = esc["max_level"]
                 self.deps.store.update_escalation(esc["alert_id"], level=level,
                                                   due_at=None if level >= top else now + self.timeout_s)
                 await self._run_level(esc["alert_id"], level)
-                if level >= top:
-                    self.deps.store.update_escalation(esc["alert_id"], status="DONE", due_at=None)
-                    self.deps.store.set_status(esc["workflow_id"], "COMPLETED")
+                self._settle(esc["alert_id"], esc["workflow_id"], level, top, now)
+
+    def _settle(self, alert_id: int, wf_id: str, level: int, top: int, now: float | None = None) -> None:
+        store = self.deps.store
+        if store.get_escalation(alert_id)["context"].get("retry") == "ambulance":
+            store.update_escalation(alert_id, status="RETRYING", due_at=(now or time.time()) + self.retry_s)
+        elif level >= top:
+            store.update_escalation(alert_id, status="DONE", due_at=None)
+            store.set_status(wf_id, "COMPLETED")
+
+    async def _retry_ambulance(self, esc: dict, now: float) -> None:
+        store, alert_id = self.deps.store, esc["alert_id"]
+        try:
+            await self._step(esc["workflow_id"], "L3_dispatch_ambulance", "REST", self._ambulance_call(esc))
+        except Exception:  # noqa: BLE001
+            store.update_escalation(alert_id, due_at=now + self.retry_s)
+            return
+        ctx = esc["context"]
+        ctx.pop("retry", None)
+        ctx["actions"] = [a for a in ctx.get("actions", []) if a != "AMBULANCE_REQUEST_FAILED"] + ["DISPATCH_AMBULANCE"]
+        store.update_escalation(alert_id, context=ctx, status="DONE", due_at=None)
+        await self._publish_sheet(store.get_escalation(alert_id), esc["level"])
+        store.set_status(esc["workflow_id"], "COMPLETED")
+
+    def _ambulance_call(self, esc: dict):
+        return self.deps.portal.create_intervention(
+            {"patientId": esc["patient_id"], "alertId": str(esc["alert_id"]), "type": "AMBULANCE"}, f"{esc['alert_id']}:L3:ambulance")
 
     # ------------------------------------------------------------------ actions
     async def _step(self, wf_id: str, name: str, protocol: str, coro):
@@ -155,9 +208,16 @@ class EscalationEngine:
         elif level >= 3:
             coverage, ambulance_ok = await self._level3(wf_id, alert_id, esc, ctx)
             actions += ["NOTIFY_DOCTOR", "DISPATCH_AMBULANCE" if ambulance_ok else "AMBULANCE_REQUEST_FAILED"]
+            if not ambulance_ok:
+                ctx["retry"] = "ambulance"
 
         ctx["actions"], ctx["coverage"] = actions, coverage
         store.update_escalation(alert_id, context=ctx)
+        await self._publish_sheet(store.get_escalation(alert_id), level)
+
+    async def _publish_sheet(self, esc: dict, level: int) -> None:
+        alert_id, wf_id, atype, ctx = esc["alert_id"], esc["workflow_id"], esc["alert_type"], esc["context"]
+        actions, coverage = ctx.get("actions", []), ctx.get("coverage", "NOT_REQUIRED")
         patient = ctx.get("patient") or {}
         name = f"{patient.get('firstName', '')} {patient.get('lastName', '')}".strip() or esc["patient_id"]
         sheet = {
@@ -181,8 +241,7 @@ class EscalationEngine:
                 timeout=self.soap_timeout_s)
 
         async def ambulance():
-            return await self.deps.portal.create_intervention(
-                {"patientId": esc["patient_id"], "alertId": str(alert_id), "type": "AMBULANCE"}, f"{alert_id}:L3:ambulance")
+            return await self._ambulance_call(esc)
 
         auth_res, amb_res = await asyncio.gather(
             self._step(wf_id, "L3_emergency_transport_authorization", "SOAP", authorise()),

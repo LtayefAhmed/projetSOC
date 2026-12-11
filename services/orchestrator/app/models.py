@@ -15,3 +15,4 @@ class AlertEvent:
     fall_movement_after: bool
     acknowledged_by: str
     event_seq: int
+    raised_at: float | None = None  # epoch seconds; used to spot events replayed long after the fact
