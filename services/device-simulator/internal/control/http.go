@@ -39,15 +39,19 @@ func problem(w http.ResponseWriter, r *http.Request, code int, detail string) {
 // NewHandler builds the router:
 //
 //	GET  /health                                  open
-//	GET  /api/v1/sim/devices                      any authenticated user
-//	GET  /api/v1/sim/scenarios                    any authenticated user
+//	GET  /api/v1/sim/devices                      coordinator or admin
+//	GET  /api/v1/sim/scenarios                    coordinator or admin
 //	POST /api/v1/sim/devices/{deviceId}/scenario  coordinator or admin
+//
+// Every route is for the demo operator: the device list maps each device to a patient
+// and its scripted scenario, which patients, caregivers and ward staff must not see.
 func NewHandler(sim Sim, auth Authenticator, log *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, map[string]string{"status": "UP"})
 	})
 
+	operators := []string{"coordinator", "admin"}
 	authed := func(roles []string, h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			p, err := auth.Authenticate(r)
@@ -64,13 +68,13 @@ func NewHandler(sim Sim, auth Authenticator, log *slog.Logger) http.Handler {
 		}
 	}
 
-	mux.HandleFunc("GET /api/v1/sim/devices", authed(nil, func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/v1/sim/devices", authed(operators, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, sim.Devices())
 	}))
-	mux.HandleFunc("GET /api/v1/sim/scenarios", authed(nil, func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/v1/sim/scenarios", authed(operators, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, physio.Scenarios)
 	}))
-	mux.HandleFunc("POST /api/v1/sim/devices/{deviceId}/scenario", authed([]string{"coordinator", "admin"}, func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/v1/sim/devices/{deviceId}/scenario", authed(operators, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Scenario string `json:"scenario"`
 		}

@@ -79,11 +79,19 @@ func TestDevModeAuth(t *testing.T) {
 		resp.Header.Get("Content-Type") != "application/problem+json" {
 		t.Fatalf("anonymous GET: %d %s", resp.StatusCode, body)
 	}
-	if resp, _ := do(t, "GET", srv.URL+"/api/v1/sim/devices", "", map[string]string{"X-User-Roles": "nurse"}); resp.StatusCode != 200 {
-		t.Fatalf("nurse GET devices: %d", resp.StatusCode)
+	// The device list maps every device to a patient and its scenario: demo-operator data only.
+	for _, role := range []string{"patient", "caregiver", "nurse", "doctor"} {
+		for _, path := range []string{"/api/v1/sim/devices", "/api/v1/sim/scenarios"} {
+			if resp, _ := do(t, "GET", srv.URL+path, "", map[string]string{"X-User-Roles": role}); resp.StatusCode != 403 {
+				t.Fatalf("%s GET %s: %d, want 403", role, path, resp.StatusCode)
+			}
+		}
 	}
-	if resp, body := do(t, "GET", srv.URL+"/api/v1/sim/scenarios", "", map[string]string{"X-User-Roles": "nurse"}); resp.StatusCode != 200 || !strings.Contains(body, "copd_desaturation") {
-		t.Fatalf("scenarios: %d %s", resp.StatusCode, body)
+	if resp, body := do(t, "GET", srv.URL+"/api/v1/sim/devices", "", coord); resp.StatusCode != 200 || !strings.Contains(body, `"deviceId":"d1"`) {
+		t.Fatalf("coordinator GET devices: %d %s", resp.StatusCode, body)
+	}
+	if resp, body := do(t, "GET", srv.URL+"/api/v1/sim/scenarios", "", map[string]string{"X-User-Roles": "admin"}); resp.StatusCode != 200 || !strings.Contains(body, "copd_desaturation") {
+		t.Fatalf("admin scenarios: %d %s", resp.StatusCode, body)
 	}
 	if resp, _ := do(t, "POST", url, `{"scenario":"sepsis"}`, map[string]string{"X-User-Roles": "nurse,doctor"}); resp.StatusCode != 403 {
 		t.Fatalf("nurse POST: %d", resp.StatusCode)
