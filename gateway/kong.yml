@@ -42,7 +42,9 @@ services:
     url: http://cnam-soap.service.consul/ws
     routes:
       - name: cnam-soap
-        paths: ["/soap"]
+        # /ws too: the generated WSDL advertises <soap:address location=".../ws"/>, so SoapUI
+        # (or any client generated from the WSDL) posts there. Both prefixes reach the same /ws endpoint.
+        paths: ["/soap", "/ws"]
         strip_path: true
 
 plugins:
