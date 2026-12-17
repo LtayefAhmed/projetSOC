@@ -10,3 +10,9 @@ __pycache__/
 .vscode/
 *.log
 .superpowers/
+.pytest_cache/
+*.tsbuildinfo
+
+# Local-only: course brief and AI planning notes
+/*.pdf
+docs/superpowers/
