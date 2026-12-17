@@ -24,7 +24,8 @@ function VitalsStrip({ v, b }: { v: Vitals; b?: Breakdown }) {
       <VitalCell label="SpO₂" value={one(Math.round(v.spo2))} unit={v.onOxygen ? '% O₂' : '%'} score={Math.max(scoreOf(b, 'spo2'), scoreOf(b, 'oxygen'))} />
       <VitalCell label="Systolic" value={one(Math.round(v.systolicBp))} unit="mmHg" score={scoreOf(b, 'systolic_bp')} />
       <VitalCell label="Temp." value={v.temperature.toFixed(1)} unit="°C" score={scoreOf(b, 'temperature')} />
-      <VitalCell label="Level" value={v.consciousness === 'ALERT' ? 'Alert' : v.consciousness} score={scoreOf(b, 'consciousness')} />
+      {/* NEWS2 ACVPU: ALERT means awake; CVPU covers new confusion, voice, pain, unresponsive. */}
+      <VitalCell label="Consciousness" value={v.consciousness === 'ALERT' ? 'Awake' : v.consciousness === 'CVPU' ? 'Altered' : v.consciousness} score={scoreOf(b, 'consciousness')} />
       {v.glucose != null && v.glucose > 0 && <VitalCell label="Glucose" value={v.glucose.toFixed(2)} unit="g/L" score={v.glucose < 0.7 ? 3 : 0} />}
     </div>
   );

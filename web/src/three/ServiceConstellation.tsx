@@ -7,11 +7,15 @@ import { NIGHT, PROTO_HEX, useReducedMotion } from './env';
 
 export type ServiceNode = { name: string; protocol: string | null; up: boolean; instances: number };
 
+// Colour key per protocol; plain HTTP (the simulator's control API) borrows the REST colour.
 const LABEL_PROTO: Record<string, string> = { rest: 'REST', soap: 'SOAP', graphql: 'GraphQL', grpc: 'gRPC', http: 'REST' };
+// Text shown under the orb, matching the Services table.
+const SHOWN_PROTO: Record<string, string> = { ...LABEL_PROTO, http: 'HTTP' };
 
 function Orb({ n, pos, calm }: { n: ServiceNode; pos: THREE.Vector3; calm: boolean }) {
-  const proto = LABEL_PROTO[n.protocol ?? ''] ?? 'REST';
-  const color = n.up ? PROTO_HEX[proto] : '#ff2d3d';
+  const colorKey = LABEL_PROTO[n.protocol ?? ''] ?? 'REST';
+  const proto = SHOWN_PROTO[n.protocol ?? ''] ?? 'REST';
+  const color = n.up ? PROTO_HEX[colorKey] : '#ff2d3d';
   const mat = useRef<THREE.MeshStandardMaterial>(null);
   const halo = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
