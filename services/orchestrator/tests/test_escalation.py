@@ -128,6 +128,42 @@ async def test_a_different_alert_after_an_acknowledgement_gets_its_own_escalatio
     assert deps.ward.sheets["61"]["level"] == 1
 
 
+async def test_custom_threshold_with_news2_high_is_one_deterioration_so_one_ambulance(deps):
+    # Seen live: sepsis on a heart-failure patient breaches hr_high (110) and NEWS2 HIGH in the same second.
+    engine = EscalationEngine(deps, timeout_s=0.05, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(70, "NEWS2_HIGH", news2=8))          # L3: ambulance
+    await engine.handle_alert(alert(71, "CUSTOM_THRESHOLD", news2=8))    # same deterioration: absorbed
+    for _ in range(3):
+        await asyncio.sleep(0.06)
+        await engine.tick()
+    assert len(_ambulances(deps)) == 1
+    assert deps.store.get_escalation(71)["status"] == "ABSORBED"
+    assert [c for c in deps.portal.calls if c[1] == "URGENT_HOME_VISIT"] == []
+
+
+async def test_custom_glucose_threshold_and_hypoglycemia_climb_one_ladder_so_one_ambulance(deps):
+    # Seen live on P04: glucose crosses the patient's 0.70 g/L threshold, then the hypoglycaemia limit 4 s later.
+    engine = EscalationEngine(deps, timeout_s=0.05, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(74, "CUSTOM_THRESHOLD", news2=1, patient="P04"))
+    await engine.handle_alert(alert(75, "HYPOGLYCEMIA", news2=1, patient="P04"))
+    for _ in range(3):
+        await asyncio.sleep(0.06)
+        await engine.tick()
+    assert len(_ambulances(deps)) == 1
+    assert deps.store.get_escalation(75)["status"] == "ABSORBED"
+
+
+async def test_news2_high_supersedes_a_custom_threshold_ladder_so_one_ambulance(deps):
+    engine = EscalationEngine(deps, timeout_s=0.05, soap_timeout_s=0.5)
+    await engine.handle_alert(alert(72, "CUSTOM_THRESHOLD", news2=4))    # L1, timer running
+    await engine.handle_alert(alert(73, "NEWS2_HIGH", news2=8))          # worse: takes over at L3
+    for _ in range(3):
+        await asyncio.sleep(0.06)
+        await engine.tick()
+    assert len(_ambulances(deps)) == 1
+    assert deps.store.get_escalation(72)["status"] == "SUPERSEDED"
+
+
 async def test_an_unrelated_alert_does_not_supersede_a_running_ladder(deps):
     engine = EscalationEngine(deps, timeout_s=10, soap_timeout_s=0.5)
     await engine.handle_alert(alert(62, "NEWS2_MEDIUM", news2=6))

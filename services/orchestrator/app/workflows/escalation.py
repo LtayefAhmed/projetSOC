@@ -8,7 +8,7 @@ L3 SAMU    : + in parallel: CNAM TRANSPORT_URGENCE authorisation (SOAP) and AMBU
 An unacknowledged alert climbs one level every `timeout_s`; acknowledgement (status != OPEN on the gRPC stream) stops it.
 
 Safety rules:
-- repeats are absorbed, and more severe alerts supersede, only within one alert family (NEWS2 family, else same type);
+- repeats are absorbed, and more severe alerts supersede, only within one alert family (vital-sign alerts, else same type);
 - a failed ambulance request keeps the escalation RETRYING until it goes through, even if the alert is acknowledged;
 - an OPEN event replayed long after it was raised waits a short grace period first, so an ACK later in the
   same replay stops it before anything is dispatched.
@@ -28,11 +28,21 @@ RETRY_S = float(os.environ.get("ESCALATION_RETRY_S", "5"))
 REPLAY_STALE_S = float(os.environ.get("ESCALATION_REPLAY_STALE_S", "30"))
 REPLAY_GRACE_S = float(os.environ.get("ESCALATION_REPLAY_GRACE_S", "5"))
 NEWS2_FAMILY = ["SINGLE_PARAMETER_RED", "NEWS2_MEDIUM", "NEWS2_HIGH"]
+# A per-patient threshold breach (hr_high 110 for heart failure, glucose_low 0.70 g/L for diabetes...) fires
+# alongside the patient's NEWS2 or hypoglycaemia alert during one deterioration. It belongs to whichever of the two
+# is under way; otherwise it climbs its own ladder and sends a second ambulance to the same home.
+CUSTOM = "CUSTOM_THRESHOLD"
 
 
 def family(alert_type: str) -> list[str]:
-    """Alerts that describe the same deterioration (mirrors telemetry's dedup families)."""
-    return NEWS2_FAMILY if alert_type in NEWS2_FAMILY else [alert_type]
+    """Alerts that describe the same deterioration. NEWS2 and hypoglycaemia stay separate problems."""
+    if alert_type == CUSTOM:
+        return NEWS2_FAMILY + ["HYPOGLYCEMIA", CUSTOM]
+    if alert_type in NEWS2_FAMILY:
+        return NEWS2_FAMILY + [CUSTOM]
+    if alert_type == "HYPOGLYCEMIA":
+        return ["HYPOGLYCEMIA", CUSTOM]
+    return [alert_type]
 TRIGGERS = {"NEWS2_MEDIUM", "NEWS2_HIGH", "SINGLE_PARAMETER_RED", "HYPOGLYCEMIA", "FALL", "DEVICE_SILENT", "CUSTOM_THRESHOLD"}
 
 
