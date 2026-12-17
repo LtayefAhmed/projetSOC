@@ -1,0 +1,1666 @@
+{
+  "info": {
+    "name": "HAD Connect - protocol tests",
+    "description": "REST (care-portal), GraphQL (ward-command) and SOAP (cnam-soap), all through the Kong gateway on :8000. Run folder 0 first: it logs in on Keycloak and stores one JWT per role. gRPC (telemetry) is in README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "keycloakUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "password",
+      "value": "Passw0rd!"
+    },
+    {
+      "key": "token_doctor1",
+      "value": ""
+    },
+    {
+      "key": "token_nurse1",
+      "value": ""
+    },
+    {
+      "key": "token_coordinator1",
+      "value": ""
+    },
+    {
+      "key": "token_patient1",
+      "value": ""
+    },
+    {
+      "key": "token_caregiver1",
+      "value": ""
+    },
+    {
+      "key": "visitKey",
+      "value": ""
+    },
+    {
+      "key": "visitId",
+      "value": ""
+    },
+    {
+      "key": "alertId",
+      "value": ""
+    },
+    {
+      "key": "numeroAccord",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Login (Keycloak, OAuth2 / JWT)",
+      "item": [
+        {
+          "name": "Login doctor1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().access_token;",
+                  "pm.test('access_token received', () => pm.expect(t).to.be.a('string'));",
+                  "pm.collectionVariables.set('token_doctor1', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "web"
+                },
+                {
+                  "key": "username",
+                  "value": "doctor1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/had-connect/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "had-connect",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "OAuth2 password grant on Keycloak (client `web`). Stores the JWT in `token_doctor1`."
+          }
+        },
+        {
+          "name": "Login nurse1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().access_token;",
+                  "pm.test('access_token received', () => pm.expect(t).to.be.a('string'));",
+                  "pm.collectionVariables.set('token_nurse1', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "web"
+                },
+                {
+                  "key": "username",
+                  "value": "nurse1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/had-connect/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "had-connect",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "OAuth2 password grant on Keycloak (client `web`). Stores the JWT in `token_nurse1`."
+          }
+        },
+        {
+          "name": "Login coordinator1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().access_token;",
+                  "pm.test('access_token received', () => pm.expect(t).to.be.a('string'));",
+                  "pm.collectionVariables.set('token_coordinator1', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "web"
+                },
+                {
+                  "key": "username",
+                  "value": "coordinator1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/had-connect/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "had-connect",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "OAuth2 password grant on Keycloak (client `web`). Stores the JWT in `token_coordinator1`."
+          }
+        },
+        {
+          "name": "Login patient1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().access_token;",
+                  "pm.test('access_token received', () => pm.expect(t).to.be.a('string'));",
+                  "pm.collectionVariables.set('token_patient1', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "web"
+                },
+                {
+                  "key": "username",
+                  "value": "patient1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/had-connect/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "had-connect",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "OAuth2 password grant on Keycloak (client `web`). Stores the JWT in `token_patient1`."
+          }
+        },
+        {
+          "name": "Login caregiver1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().access_token;",
+                  "pm.test('access_token received', () => pm.expect(t).to.be.a('string'));",
+                  "pm.collectionVariables.set('token_caregiver1', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "web"
+                },
+                {
+                  "key": "username",
+                  "value": "caregiver1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/had-connect/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "had-connect",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "OAuth2 password grant on Keycloak (client `web`). Stores the JWT in `token_caregiver1`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - REST - care-portal",
+      "item": [
+        {
+          "name": "Doctor lists patients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('12 seeded patients', () => pm.expect(pm.response.json().items.length).to.be.at.least(12));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Doctor reads P01",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000001"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('P01 = Mohamed Ben Salah', () => pm.expect(pm.response.json().code).to.eql('P01'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient reads own file (/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('patient1 is P01', () => pm.expect(pm.response.json().code).to.eql('P01'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient reads someone else -> 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000002",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000002"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden: a patient only sees their own file', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized without JWT', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Caregiver reads P01 medication plan (delegated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000001/medication-plan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000001",
+                "medication-plan"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_caregiver1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: caregiver has the MEDICATION scope on P01', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Caregiver reads P02 -> 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000002/medication-plan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000002",
+                "medication-plan"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_caregiver1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403: no delegation on P02', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nurse plans a home visit (Idempotency-Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{visitKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000001/home-visits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000001",
+                "home-visits"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nurse1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"NURSE\",\n  \"scheduledAt\": \"2026-12-20T09:00:00Z\",\n  \"notes\": \"Dressing change\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('visitKey', 'demo-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('visitId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same request again -> same visit (idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{visitKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000001/home-visits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000001",
+                "home-visits"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nurse1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"NURSE\",\n  \"scheduledAt\": \"2026-12-20T09:00:00Z\",\n  \"notes\": \"Dressing change\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test('replay returns the SAME visit id', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('visitId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid body -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "bad-{{$timestamp}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000001/home-visits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000001",
+                "home-visits"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nurse1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PLUMBER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422: validated against the OpenAPI schema', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Doctor reads P01 adherence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/a0000000-0000-4000-8000-000000000001/adherence",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "a0000000-0000-4000-8000-000000000001",
+                "adherence"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - GraphQL - ward-command",
+      "item": [
+        {
+          "name": "Wards with live stats",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Wards {\n  wards {\n    id\n    name\n    capacity\n    stats { occupied free openAlerts byRisk { risk count } }\n  }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no errors', () => pm.expect(pm.response.json().errors).to.be.undefined);",
+                  "pm.test('2 wards', () => pm.expect(pm.response.json().data.wards).to.have.length(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patients sorted by NEWS2 (one request, nested data)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Worst($first: Int) {\n  patients(sort: NEWS2_DESC, first: $first) {\n    edges {\n      node {\n        profile { code firstName lastName pathology }\n        bed { number wardId }\n        riskLevel\n        news2 { total breakdown { parameter score } }\n        latestVitals { heartRate spo2 respRate temperature systolicBp }\n      }\n    }\n  }\n}",
+                "variables": "{\"first\": 5}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no errors', () => pm.expect(pm.response.json().errors).to.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ask only for what you need (same patient, 2 fields)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Small($id: ID!) {\n  patient(id: $id) { profile { firstName } riskLevel }\n}",
+                "variables": "{\"id\": \"a0000000-0000-4000-8000-000000000001\"}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only 2 fields returned', () => pm.expect(Object.keys(pm.response.json().data.patient)).to.eql(['profile','riskLevel']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open alerts (store first id)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nurse1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Open {\n  alerts(filter: { status: OPEN }, limit: 5) {\n    id type status escalationLevel news2Total raisedAt\n    patient { profile { code firstName } }\n  }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const a = pm.response.json().data.alerts;",
+                  "pm.collectionVariables.set('alertId', a.length ? a[0].id : '');",
+                  "pm.test('alerts list returned', () => pm.expect(a).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nurse acknowledges the alert (mutation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nurse1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Ack($id: ID!) {\n  acknowledgeAlert(alertId: $id) { id status acknowledgedBy }\n}",
+                "variables": "{\"id\": \"{{alertId}}\"}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('alertId')) { console.log('no open alert, skipping'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ACKNOWLEDGED', () => pm.expect(pm.response.json().data.acknowledgeAlert.status).to.eql('ACKNOWLEDGED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient tries the ward view -> refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query { wards { id name } }",
+                "variables": "{}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('access refused for role patient', () => { const r = pm.response.json(); pm.expect(pm.response.code === 403 || (r.errors && r.errors.length > 0)).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Introspection: the schema describes itself",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_doctor1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Schema {\n  __schema { queryType { fields { name } } mutationType { fields { name } } subscriptionType { fields { name } } }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - SOAP - cnam-soap (WS-Security)",
+      "item": [
+        {
+          "name": "Eligibility P01 (APCI-08, valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:verifierEligibiliteAPCIRequest>\n      <c:matriculeAssure>10234567-11</c:matriculeAssure>\n      <c:codeAPCI>APCI-08</c:codeAPCI>\n    </c:verifierEligibiliteAPCIRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"body contains eligible>true<\", () => pm.expect(pm.response.text().includes(\"<ns2:eligible>true</ns2:eligible>\") || pm.response.text().includes(\"eligible>true<\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eligibility P11 Ridha (rights expired)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:verifierEligibiliteAPCIRequest>\n      <c:matriculeAssure>10234577-21</c:matriculeAssure>\n      <c:codeAPCI>APCI-08</c:codeAPCI>\n    </c:verifierEligibiliteAPCIRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"body contains droitsValides>false<\", () => pm.expect(pm.response.text().includes(\"droitsValides>false<\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simulate coverage P09 (no side effect)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:simulerPriseEnChargeRequest>\n      <c:matriculeAssure>10234575-99</c:matriculeAssure>\n      <c:typePrestation>HAD</c:typePrestation>\n      <c:codeAPCI>APCI-08</c:codeAPCI>\n      <c:dureeJours>30</c:dureeJours>\n      <c:actes><c:lettreCle>V</c:lettreCle><c:coefficient>1</c:coefficient><c:quantite>10</c:quantite></c:actes>\n      <c:actes><c:lettreCle>AMI</c:lettreCle><c:coefficient>2</c:coefficient><c:quantite>30</c:quantite></c:actes>\n      <c:equipements><c:code>PULSE_OX</c:code><c:libelle>Connected pulse oximeter</c:libelle><c:joursLocation>30</c:joursLocation></c:equipements>\n    </c:simulerPriseEnChargeRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Request prior agreement P09 -> ACCORDE (stores numeroAccord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:demanderAccordPrealableRequest>\n      <c:matriculeAssure>10234575-99</c:matriculeAssure>\n      <c:typePrestation>HAD</c:typePrestation>\n      <c:codeAPCI>APCI-08</c:codeAPCI>\n      <c:dureeJours>30</c:dureeJours>\n      <c:actes><c:lettreCle>V</c:lettreCle><c:coefficient>1</c:coefficient><c:quantite>10</c:quantite></c:actes>\n      <c:actes><c:lettreCle>AMI</c:lettreCle><c:coefficient>2</c:coefficient><c:quantite>30</c:quantite></c:actes>\n      <c:equipements><c:code>PULSE_OX</c:code><c:libelle>Connected pulse oximeter</c:libelle><c:joursLocation>30</c:joursLocation></c:equipements>\n      <c:referenceDemande>prof-test-{{$timestamp}}</c:referenceDemande>\n    </c:demanderAccordPrealableRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"body contains statut>ACCORDE<\", () => pm.expect(pm.response.text().includes(\"statut>ACCORDE<\")).to.be.true);",
+                  "const m = pm.response.text().match(/numeroAccord>([^<]+)</);",
+                  "if (m) pm.collectionVariables.set('numeroAccord', m[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the agreement back",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:consulterAccordPrealableRequest>\n      <c:numeroAccord>{{numeroAccord}}</c:numeroAccord>\n    </c:consulterAccordPrealableRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"body contains statut>ACCORDE<\", () => pm.expect(pm.response.text().includes(\"statut>ACCORDE<\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel the agreement -> ANNULE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:annulerAccordPrealableRequest>\n      <c:numeroAccord>{{numeroAccord}}</c:numeroAccord>\n      <c:motif>Patient transferred to hospital</c:motif>\n    </c:annulerAccordPrealableRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"body contains statut>ANNULE<\", () => pm.expect(pm.response.text().includes(\"statut>ANNULE<\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Typed SOAP fault: unknown agreement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:consulterAccordPrealableRequest>\n      <c:numeroAccord>AP-00000000-NOTFOUND</c:numeroAccord>\n    </c:consulterAccordPrealableRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 500', () => pm.response.to.have.status(500));",
+                  "pm.test(\"body contains AccordIntrouvableFault\", () => pm.expect(pm.response.text().includes(\"AccordIntrouvableFault\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SOAP fault: no WS-Security header",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:verifierEligibiliteAPCIRequest>\n      <c:matriculeAssure>10234567-11</c:matriculeAssure>\n    </c:verifierEligibiliteAPCIRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 500', () => pm.response.to.have.status(500));",
+                  "pm.test(\"body contains No WS-Security header found\", () => pm.expect(pm.response.text().includes(\"No WS-Security header found\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SOAP fault: matricule does not match the XSD pattern",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:c=\"http://cnam.tn/had/v1\">\n  <soapenv:Header>\n    <wsse:Security xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\" soapenv:mustUnderstand=\"1\">\n      <wsse:UsernameToken>\n        <wsse:Username>orchestrator</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">cnam-dev-secret</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n    <c:RequestId>demo</c:RequestId>\n  </soapenv:Header>\n  <soapenv:Body>\n    <c:verifierEligibiliteAPCIRequest>\n      <c:matriculeAssure>123</c:matriculeAssure>\n    </c:verifierEligibiliteAPCIRequest>\n  </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 500', () => pm.response.to.have.status(500));",
+                  "pm.test(\"body contains Fault\", () => pm.expect(pm.response.text().includes(\"Fault\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

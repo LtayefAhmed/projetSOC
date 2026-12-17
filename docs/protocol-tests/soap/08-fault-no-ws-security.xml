@@ -1,0 +1,10 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:c="http://cnam.tn/had/v1">
+  <soapenv:Header>
+    <c:RequestId>demo</c:RequestId>
+  </soapenv:Header>
+  <soapenv:Body>
+    <c:verifierEligibiliteAPCIRequest>
+      <c:matriculeAssure>10234567-11</c:matriculeAssure>
+    </c:verifierEligibiliteAPCIRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

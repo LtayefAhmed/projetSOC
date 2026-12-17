@@ -1,0 +1,22 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:c="http://cnam.tn/had/v1">
+  <soapenv:Header>
+    <wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" soapenv:mustUnderstand="1">
+      <wsse:UsernameToken>
+        <wsse:Username>orchestrator</wsse:Username>
+        <wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText">cnam-dev-secret</wsse:Password>
+      </wsse:UsernameToken>
+    </wsse:Security>
+    <c:RequestId>demo</c:RequestId>
+  </soapenv:Header>
+  <soapenv:Body>
+    <c:simulerPriseEnChargeRequest>
+      <c:matriculeAssure>10234575-99</c:matriculeAssure>
+      <c:typePrestation>HAD</c:typePrestation>
+      <c:codeAPCI>APCI-08</c:codeAPCI>
+      <c:dureeJours>30</c:dureeJours>
+      <c:actes><c:lettreCle>V</c:lettreCle><c:coefficient>1</c:coefficient><c:quantite>10</c:quantite></c:actes>
+      <c:actes><c:lettreCle>AMI</c:lettreCle><c:coefficient>2</c:coefficient><c:quantite>30</c:quantite></c:actes>
+      <c:equipements><c:code>PULSE_OX</c:code><c:libelle>Connected pulse oximeter</c:libelle><c:joursLocation>30</c:joursLocation></c:equipements>
+    </c:simulerPriseEnChargeRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

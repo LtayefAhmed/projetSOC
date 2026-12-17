@@ -1,0 +1,13 @@
+# Test-only override: publishes the telemetry gRPC port on the host so a GUI client
+# (Postman gRPC, Kreya, grpcurl) can call it. In the normal stack telemetry stays internal:
+# only the device simulator and ward-command talk to it, on the private Docker network.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.grpc-test.yml up -d telemetry
+#   -> localhost:50051  (plaintext, server reflection enabled)
+#
+# Back to the normal (internal-only) setup:
+#   docker compose up -d telemetry
+services:
+  telemetry:
+    ports:
+      - "50051:50051"
